@@ -1,4 +1,4 @@
-use pxp_bytecode::decode;
+use pxp_bytecode::verify;
 use pxp_compiler::{lower_to_bytecode, lower_to_hir, lower_to_mir};
 use pxp_syntax::{Expression, Function, Program, Statement};
 use pxp_vm::execute;
@@ -17,7 +17,7 @@ fn compiles_and_executes_a_sum() {
     let hir = lower_to_hir(&program);
     let mir = lower_to_mir(&hir);
     let words = lower_to_bytecode(&mir.functions[0]).unwrap();
-    let instructions = decode(&words).unwrap();
+    let bytecode = verify(&words, 3).unwrap();
 
-    assert_eq!(execute(&instructions, 3).unwrap().as_int(), Some(42));
+    assert_eq!(execute(&bytecode, 3).unwrap().as_int(), Some(42));
 }

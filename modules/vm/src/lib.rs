@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use pxp_bytecode::Instruction;
+use pxp_bytecode::{Instruction, VerifiedBytecode};
 use pxp_core::Value;
 
 /// An execution failure.
@@ -60,16 +60,16 @@ fn retain(registers: &[Value], register: u8, register_count: u8) -> Result<Value
         .map_err(|_| VmError::InvalidValue { register })
 }
 
-/// Executes decoded instructions in a fresh frame with `register_count` slots.
+/// Executes verified bytecode in a fresh frame with `register_count` slots.
 ///
 /// Registers start uninitialized. Execution returns the value named by the first
 /// `Return` instruction, or an error if the program has no return.
-pub fn execute(instructions: &[Instruction], register_count: u8) -> Result<Value, VmError> {
+pub fn execute(bytecode: &VerifiedBytecode, register_count: u8) -> Result<Value, VmError> {
     let mut registers: Vec<Value> = (0..register_count as usize)
         .map(|_| Value::invalid())
         .collect();
 
-    for instruction in instructions {
+    for instruction in bytecode.instructions() {
         match *instruction {
             Instruction::LoadInt { dst, value } => {
                 let dst = check_register(dst, register_count)?;

@@ -9,8 +9,9 @@ Supported instructions:
 - `Move`;
 - `Return`.
 
-The interpreter executes decoded bytecode in a fresh `Value` register frame. It
-rejects invalid registers, uninitialized values, missing returns, and integer
+Call `pxp_bytecode::verify` before passing bytecode to the interpreter. It
+executes the resulting `VerifiedBytecode` in a fresh `Value` register frame.
+Runtime errors include invalid registers for a mismatched frame and integer
 overflow. It does not implement a heap, garbage collector, PHP coercions, or
 JIT compilation yet.
 
