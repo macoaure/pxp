@@ -67,7 +67,7 @@ impl Value {
         }
     }
 
-    /// Reads an integer without coercion.
+    /// Reads an inline integer without coercion or acquiring ownership.
     pub const fn as_int(&self) -> Option<i64> {
         match self.tag() {
             Tag::Int => Some(self.payload as i64),
