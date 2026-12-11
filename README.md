@@ -17,6 +17,19 @@ design is being worked out.
 The repository currently contains a minimal Rust executable. Runtime features
 will be added incrementally, and APIs may change as the project develops.
 
+## Architecture
+
+The source tree follows the language pipeline:
+
+```text
+src/
+├── lexer/       PHP source into tokens
+├── parser/      tokens into the AST
+├── ast/         syntax tree types
+├── compiler/    AST into executable representation
+└── runtime/     execution and PHP value semantics
+```
+
 ## Getting started
 
 Install [Rust](https://www.rust-lang.org/tools/install), then run the project:
