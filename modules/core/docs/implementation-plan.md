@@ -336,6 +336,7 @@ modules/
 │       ├── heap/            slabs, HeapRef e gerações
 │       ├── ownership/       move, COW, retain/release e destrutores
 │       ├── collections/     Empty/Packed/OrderedHashArray
+│       ├── object_store/    identidade e lifecycle de objetos
 │       ├── allocator/       bytes, orçamento e métricas
 │       ├── gc/              raízes, traversal e ciclos
 │       └── arena/           regiões temporárias
@@ -344,6 +345,7 @@ modules/
 │   ├── isolate/
 │   ├── execution/
 │   ├── request/
+│   ├── fiber/
 │   ├── exception/
 │   ├── finalization/
 │   └── resource/
@@ -543,6 +545,145 @@ As metas de reduzir RAM em 20–40% ou aumentar throughput em 30–100% são
 hipóteses de pesquisa, não critérios iniciais. A primeira meta é compatibilidade
 semântica no subconjunto declarado. Uma otimização só entra quando melhora uma
 métrica em workload reproduzível sem alterar os testes diferenciais.
+
+## 8. Execução paralela por workstreams
+
+O trabalho pode ser distribuído, mas somente depois de congelar os contratos
+que cruzam módulos. A paralelização deve acontecer por diretórios e interfaces
+proprietárias, não por várias pessoas editando o mesmo arquivo central.
+
+### Contratos que precisam ser congelados primeiro
+
+Antes da primeira onda paralela, publicar uma especificação curta para:
+
+- layout e invariantes de `Value`;
+- `HeapRef`, geração, tipo, isolate e invalidação;
+- semântica de `move`, `retain`, `release`, `borrow`, `replace`, COW e `promote`;
+- `Engine`, `Isolate`, `ExecutionContext` e `RequestContext`;
+- formato lógico de instruções e representação de erro/exception;
+- interface de roots do GC;
+- política de OOM falível e orçamento por isolate.
+
+Esses contratos devem mudar somente por RFC/PR coordenado. Sem isso, o trabalho
+paralelo produzirá implementações incompatíveis.
+
+### Workstreams
+
+| ID | Frente | Escopo exclusivo | Depende de | Entrega verificável |
+| --- | --- | --- | --- | --- |
+| A | Contrato semântico | `docs/contracts/`, matriz PHP e casos mínimos | nenhuma | especificações e testes de comportamento |
+| B | Harness e benchmarks | `tests/conformance/`, `benchmarks/`, scripts de comparação | A | baseline PHP e runner diferencial |
+| C | Value e ownership | `modules/core/src/value/`, `ownership/` | A | `Value`, operações de ownership e testes unitários |
+| D | Heap e allocator | `modules/core/src/heap/`, `allocator/` | A, C | slabs, `HeapRef`, orçamento e OOM falível |
+| E | Collections | `modules/core/src/collections/` | C, D | arrays vazios/packed/hash e COW |
+| F | Compiler | `modules/syntax/`, `modules/compiler/` | A, C | AST → HIR → MIR e passes básicos |
+| G | Bytecode | `modules/bytecode/` | A, C, F | instruções, encoder, verifier e disassembler |
+| H | Runtime e contexts | `modules/runtime/` | A, C, D | Engine/isolate/execution/request e erros |
+| I | VM interpreter | `modules/vm/` | C, G, H | execução de bytecode escalar e chamadas |
+| J | Object model e finalização | `modules/core/src/object_store/`, `modules/runtime/finalization/` | C, D, H | objetos, closures, destrutores e shutdown |
+| K | Cycle collector | `modules/core/src/gc/` | C, D, H, J | roots, traversal, WeakMap e ciclos |
+| L | Regiões e fibers | `modules/core/src/arena/`, `modules/runtime/fiber/` | C, D, H, I | checkpoints e frames suspensos rastreáveis |
+| M | Profiling e adaptação | `modules/vm/profiling/`, `inline_cache/`, `specialization/` | G, I, B | counters, guards e fallback local |
+| N | JIT | `modules/jit/` | I, M, K, L | baseline Cranelift, safepoints e code cache |
+| O | FFI e persistência | `modules/ffi/`, `modules/opcache/` | C, D, G, H, N | adapter opaco e cache relocável |
+
+### Grafo de dependências
+
+```text
+Onda 0: A ──┬── B
+            └── contratos aprovados
+
+Onda 1: C ──┬── D ──┬── E
+            ├── F ──┬── G ──┐
+            └── H ─────────┤
+                            └── I
+
+Onda 2: E + I ──┬── J ──┬── K
+                └── L   └── testes diferenciais ampliados
+
+Onda 3: I + B ── M ──┬── N
+                     └── métricas de adaptação
+
+Onda 4: K + L + N ── O
+```
+
+### Onda 0 — contratos e observabilidade
+
+Os workstreams A e B podem trabalhar em paralelo. B usa um runner simples para
+o PHP de referência e não depende da VM do PXP; seus testes podem começar como
+fixtures e comandos esperados.
+
+**Gate:** nenhum workstream de implementação começa sem `Value`, ownership,
+contexts, bytecode e OOM documentados.
+
+### Onda 1 — fundações independentes
+
+C, F e H podem começar em paralelo sobre os contratos. D inicia quando C
+publicar a primeira definição de `HeapRef`; G inicia quando F publicar a forma
+da MIR e a tabela de instruções; I só integra quando G e H estiverem prontos.
+
+- C implementa a semântica sem conhecer bytecode.
+- F implementa análise sem conhecer slabs ou Cranelift.
+- H implementa contexts e erro sem conhecer instruções concretas.
+- D implementa armazenamento e orçamento sem conhecer arrays ou objetos.
+- G implementa encoding/verifier com valores abstratos.
+
+**Gate:** `cargo test --workspace`, bytecode válido/inválido verificado e um
+programa escalar executável pelo interpretador.
+
+### Onda 2 — semântica de dados e ciclo de vida
+
+E, J e L podem avançar em paralelo depois que C/D/H tiverem interfaces estáveis.
+K deve aguardar J apenas para o object model; a interface de roots pode ser
+desenvolvida antes com doubles de arrays e objetos.
+
+- E não cria uma nova política de ownership; usa C.
+- J não implementa seu próprio destrutor; usa C e H.
+- K não acessa frames diretamente; usa a interface de roots de H/I.
+- L não mantém referências ocultas; registra frames e temporários como roots.
+
+**Gate:** arrays, objetos, exceções, destrutores, ciclos e frames suspensos
+passam os testes diferenciais do subconjunto definido em A.
+
+### Onda 3 — adaptação e eficiência
+
+M pode trabalhar sobre o interpretador I enquanto B mede workloads. N só começa
+quando M tiver counters e fallback local, e quando K/L tiverem uma política de
+roots para safepoints.
+
+O workstream N deve começar com um único backend e uma configuração baseline.
+Otimizações agressivas, OSR e deotimização completa ficam fora da primeira
+entrega do JIT.
+
+**Gate:** ganho líquido de um workload quente, sem regressão semântica, e custo
+de compilação/code cache medido.
+
+### Onda 4 — interoperabilidade
+
+O só começa após C/D/G/H e, para cache de código, N. FFI e persistência devem
+usar contratos opacos; não podem acessar estruturas internas por convenção.
+
+**Gate:** ownership documentado em cada função C, bytecode relocável validado e
+nenhum ponteiro Rust cru persistido ou exposto.
+
+### Regras de merge
+
+- Um workstream não altera arquivos pertencentes a outro sem PR coordenado.
+- Alterações em contratos exigem atualizar consumidores e testes na mesma PR.
+- Cada workstream mantém testes próximos à sua interface pública.
+- Integração acontece diariamente em uma branch de integração, não por cópia
+  manual de módulos.
+- Um workstream pode entregar um adapter temporário, mas deve marcar claramente
+  o que é provisório e qual contrato substitui o adapter.
+
+### O que não deve ser paralelo
+
+- Não implementar GC final antes de definir a interface de roots e destrutores.
+- Não implementar JIT antes do interpretador ser a referência correta.
+- Não otimizar typed arrays antes das três representações genéricas de arrays.
+- Não escolher mimalloc/jemalloc antes de workloads e métricas comparáveis.
+- Não criar uma crate por diretório apenas para permitir paralelismo; crates
+  devem seguir fronteiras de dependência reais.
 
 ## Decisão recomendada
 
