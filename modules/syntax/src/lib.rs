@@ -8,6 +8,6 @@ mod statement;
 
 pub use expression::Expression;
 pub use function::Function;
-pub use parser::{Rule, SyntaxParser, parse};
+pub use parser::{ParseProgramError, Rule, SyntaxParser, parse, parse_program};
 pub use program::Program;
 pub use statement::Statement;

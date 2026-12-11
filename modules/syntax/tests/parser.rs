@@ -1,5 +1,7 @@
 use pest::Parser;
-use pxp_syntax::{Rule, SyntaxParser, parse};
+use pxp_syntax::{
+    Expression, ParseProgramError, Rule, Statement, SyntaxParser, parse, parse_program,
+};
 
 #[test]
 fn parses_a_function_returning_an_addition() {
@@ -59,6 +61,50 @@ fn accepts_i64_boundaries_and_rejects_overflow() {
 #[test]
 fn exposes_the_generated_parser() {
     assert!(SyntaxParser::parse(Rule::program, "function main() { return 0; }").is_ok());
+}
+
+#[test]
+fn lowers_the_supported_subset_to_ast() {
+    let program = parse_program("function main() { return 1 + (2 + 3); }").unwrap();
+
+    assert_eq!(program.functions[0].name, "main");
+    assert_eq!(
+        program.functions[0].body,
+        vec![Statement::Return(Expression::Add(
+            Box::new(Expression::Integer(1)),
+            Box::new(Expression::Add(
+                Box::new(Expression::Integer(2)),
+                Box::new(Expression::Integer(3)),
+            )),
+        ))]
+    );
+}
+
+#[test]
+fn reports_malformed_input() {
+    assert!(matches!(
+        parse_program("function main() { return 1 +; }"),
+        Err(ParseProgramError::Pest(_))
+    ));
+}
+
+#[test]
+fn reports_integer_overflow() {
+    assert!(matches!(
+        parse_program("function main() { return 9223372036854775808; }"),
+        Err(ParseProgramError::Pest(_))
+    ));
+}
+
+#[test]
+fn reports_unsupported_control_flow() {
+    assert!(matches!(
+        parse_program("function main() { if (1) { return 1; } }"),
+        Err(ParseProgramError::UnsupportedSyntax {
+            rule: Rule::if_statement,
+            ..
+        })
+    ));
 }
 
 #[test]
