@@ -1,6 +1,11 @@
 //! Minimal parser and executor for PHPT tests.
 
-use std::{collections::BTreeMap, fmt};
+use std::{
+    collections::BTreeMap,
+    fmt,
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
 
 use super::{ExecuteError, execute_source};
 
@@ -138,9 +143,53 @@ pub struct PhptResult {
     pub status: PhptStatus,
 }
 
+/// Result of running one PHPT file as part of a group.
+#[derive(Debug)]
+pub struct PhptFileResult {
+    /// Path of the test file.
+    pub path: PathBuf,
+    /// Classified test result or an execution/parsing error.
+    pub result: Result<PhptResult, PhptError>,
+    /// Time spent reading and executing this file.
+    pub elapsed: Duration,
+}
+
+/// Aggregate report for a group of PHPT files.
+#[derive(Debug)]
+pub struct PhptGroupReport {
+    /// Results in the same order as the requested paths.
+    pub files: Vec<PhptFileResult>,
+    /// Total time spent processing the group.
+    pub elapsed: Duration,
+}
+
+impl PhptGroupReport {
+    /// Returns the number of files with a classified status.
+    pub fn count(&self, predicate: impl Fn(&PhptStatus) -> bool) -> usize {
+        self.files
+            .iter()
+            .filter_map(|file| file.result.as_ref().ok())
+            .filter(|result| predicate(&result.status))
+            .count()
+    }
+
+    /// Returns the number of files that could not be parsed or executed.
+    pub fn error_count(&self) -> usize {
+        self.files
+            .iter()
+            .filter(|file| file.result.is_err())
+            .count()
+    }
+}
+
 /// Errors other than a classified PHPT test result.
 #[derive(Debug)]
 pub enum PhptError {
+    /// The PHPT file could not be read.
+    Io {
+        path: PathBuf,
+        error: std::io::Error,
+    },
     /// The PHPT could not be parsed or lacked required sections.
     Parse(PhptParseError),
     /// The FILE section could not be executed by the source pipeline.
@@ -152,6 +201,9 @@ pub enum PhptError {
 impl fmt::Display for PhptError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::Io { path, error } => {
+                write!(formatter, "could not read {}: {error}", path.display())
+            }
             Self::Parse(error) => write!(formatter, "{error}"),
             Self::Execute(error) => write!(formatter, "{error}"),
             Self::NonIntegerOutput => formatter.write_str("PHPT FILE returned a non-integer value"),
@@ -162,6 +214,7 @@ impl fmt::Display for PhptError {
 impl std::error::Error for PhptError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
+            Self::Io { error, .. } => Some(error),
             Self::Parse(error) => Some(error),
             Self::Execute(error) => Some(error),
             Self::NonIntegerOutput => None,
@@ -220,4 +273,29 @@ pub fn execute_phpt(input: &str) -> Result<PhptResult, PhptError> {
         PhptStatus::Fail { expected, actual }
     };
     Ok(PhptResult { name, status })
+}
+
+/// Reads and executes a group of PHPT files without stopping at the first error.
+pub fn execute_phpt_files(paths: &[PathBuf]) -> PhptGroupReport {
+    let started = Instant::now();
+    let files = paths.iter().map(|path| execute_phpt_file(path)).collect();
+    PhptGroupReport {
+        files,
+        elapsed: started.elapsed(),
+    }
+}
+
+fn execute_phpt_file(path: &Path) -> PhptFileResult {
+    let started = Instant::now();
+    let result = std::fs::read_to_string(path)
+        .map_err(|error| PhptError::Io {
+            path: path.to_owned(),
+            error,
+        })
+        .and_then(|input| execute_phpt(&input));
+    PhptFileResult {
+        path: path.to_owned(),
+        result,
+        elapsed: started.elapsed(),
+    }
 }

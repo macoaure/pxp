@@ -3,8 +3,8 @@
 pub mod phpt;
 
 pub use phpt::{
-    PhptError, PhptParseError, PhptResult, PhptStatus, PhptTest, execute_phpt, normalize_php_tags,
-    parse_phpt,
+    PhptError, PhptFileResult, PhptGroupReport, PhptParseError, PhptResult, PhptStatus, PhptTest,
+    execute_phpt, execute_phpt_files, normalize_php_tags, parse_phpt,
 };
 
 use std::fmt;

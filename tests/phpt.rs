@@ -1,6 +1,7 @@
 use pxp::runtime::phpt::{
-    PhptParseError, PhptStatus, execute_phpt, normalize_php_tags, parse_phpt,
+    PhptParseError, PhptStatus, execute_phpt, execute_phpt_files, normalize_php_tags, parse_phpt,
 };
+use std::path::PathBuf;
 
 const FILE: &str = "<?php\nfunction main() { return 20 + 22; }\n?>\n";
 
@@ -73,4 +74,18 @@ fn classifies_unsupported_sections() {
             PhptStatus::Unsupported(_)
         ));
     }
+}
+
+#[test]
+fn executes_a_group_and_keeps_results_in_input_order() {
+    let paths = [
+        PathBuf::from("/missing/first.phpt"),
+        PathBuf::from("/missing/second.phpt"),
+    ];
+    let report = execute_phpt_files(&paths);
+
+    assert_eq!(report.files.len(), 2);
+    assert_eq!(report.files[0].path, paths[0]);
+    assert_eq!(report.files[1].path, paths[1]);
+    assert_eq!(report.error_count(), 2);
 }

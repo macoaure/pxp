@@ -77,14 +77,19 @@ Run one test with:
 cargo run -- --phpt tests/basic/004.phpt
 ```
 
-If a copied `tests/basic` suite is present, discover and classify it with:
+Run multiple files or an entire directory with one final aggregate report:
 
 ```sh
-find tests/basic -name '*.phpt' -exec cargo run -- --phpt {} \;
+cargo run -- --phpt tests/basic/001.phpt tests/basic/004.phpt
+cargo run -- --phpt tests/basic
 ```
 
-This command classifies tests individually; it does not claim full PHP test-suite
-compatibility.
+Each file is printed with its status and elapsed time. The final line reports
+`PASS`, `SKIP`, `UNSUPPORTED`, `FAIL`, `ERROR`, and total elapsed time. A group
+returns non-zero when at least one test fails or cannot be executed.
+
+The public `execute_phpt_files` API provides the same grouped execution behavior
+to Rust callers.
 
 Tests are organized by seam rather than colocated with implementation:
 
