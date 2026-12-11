@@ -1,12 +1,33 @@
 # pxp
 
-`pxp` is an experimental PHP runtime written in Rust, with a personal tamper.
+An experimental PHP runtime written in Rust, with a personal take on how PHP
+could be executed.
 
-The project is under active exploration and will be built using Rust.
+> Early-stage project: the runtime is not ready for production use.
 
-## Development
+## About
+
+`pxp` explores the foundations of a PHP runtime in Rust. The project is small
+on purpose while the core design is being worked out.
+
+The repository currently contains a minimal Rust executable. Runtime features
+will be added incrementally as the project develops.
+
+## Getting started
+
+Install [Rust](https://www.rust-lang.org/tools/install), then run:
 
 ```sh
 cargo run
+```
+
+Run the test suite with:
+
+```sh
 cargo test
 ```
+
+## Project status
+
+pxp is experimental and APIs are expected to change. Feedback, ideas, and
+contributions are welcome as the runtime takes shape.
