@@ -1,0 +1,9 @@
+[package]
+name = "pxp"
+version = "0.1.0"
+edition = "2024"
+description = "An experimental PHP runtime written in Rust."
+repository = "https://github.com/macoaure/pxp"
+license = "MIT"
+
+[dependencies]
