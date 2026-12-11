@@ -1,0 +1,11 @@
+[package]
+name = "pxp-core"
+version = "0.1.0"
+edition = "2024"
+description = "Core memory and runtime primitives for pxp."
+repository = "https://github.com/macoaure/pxp"
+license = "MIT"
+
+[lib]
+name = "pxp_core"
+path = "src/lib.rs"

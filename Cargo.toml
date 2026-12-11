@@ -6,4 +6,9 @@ description = "An experimental PHP runtime written in Rust."
 repository = "https://github.com/macoaure/pxp"
 license = "MIT"
 
+[workspace]
+members = ["modules/core"]
+resolver = "3"
+
 [dependencies]
+pxp-core = { path = "modules/core" }
