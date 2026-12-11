@@ -14,20 +14,24 @@ design is being worked out.
 
 ## Current status
 
-The repository currently contains a minimal Rust executable. Runtime features
-will be added incrementally, and APIs may change as the project develops.
+The repository currently contains small Rust crates for syntax, compilation,
+core values, and register bytecode. Runtime features will be added
+incrementally, and interfaces may change as the project develops.
 
 ## Architecture
 
 The source tree follows the language pipeline:
 
 ```text
-src/
-├── lexer/       PHP source into tokens
-├── parser/      tokens into the AST
-├── ast/         syntax tree types
-├── compiler/    AST into executable representation
-└── runtime/     execution and PHP value semantics
+modules/
+├── syntax/      AST types, split by syntax subject
+├── compiler/    HIR, MIR, and lowering passes
+├── core/        values, tags, ownership, and heap identities
+└── bytecode/    instructions, codec, validation, and disassembly
+
+Each crate keeps `src/lib.rs` as a small composition and re-export file.
+Implementation subjects live in separate files, and behavior tests live under
+the crate's `tests/` directory.
 ```
 
 ## Getting started
@@ -36,7 +40,19 @@ Install [Rust](https://www.rust-lang.org/tools/install), then run the project:
 
 ```sh
 cargo run
-cargo test
+cargo test --workspace
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+Tests are organized by seam rather than colocated with implementation:
+
+```text
+modules/*/tests/
+├── syntax/      AST construction
+├── compiler/    AST → HIR → MIR lowering
+├── core/        value layout and ownership behavior
+└── bytecode/    encoding, validation, and disassembly
 ```
 
 Feedback, ideas, and contributions are welcome as the runtime takes shape.
