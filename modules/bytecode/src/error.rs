@@ -20,6 +20,12 @@ pub enum VerifyError {
         register: u8,
         register_count: u8,
     },
+    /// The program contains no return instruction.
+    MissingReturn,
+    /// An instruction reads a register that has not been initialized.
+    UninitializedRegister { word: usize, register: u8 },
+    /// An instruction appears after the program's return instruction.
+    InstructionAfterReturn { word: usize },
 }
 
 impl From<DecodeError> for VerifyError {

@@ -10,4 +10,4 @@ pub use codec::{decode, encode};
 pub use disassemble::disassemble;
 pub use error::{DecodeError, VerifyError};
 pub use instruction::Instruction;
-pub use verify::verify;
+pub use verify::{VerifiedBytecode, verify};

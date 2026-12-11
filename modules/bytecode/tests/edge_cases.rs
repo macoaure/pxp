@@ -6,7 +6,7 @@ fn empty_bytecode_is_stable() {
     assert_eq!(encode(&[]), Vec::<u32>::new());
     assert_eq!(decode(&[]), Ok(vec![]));
     assert_eq!(disassemble(&[]), Ok(String::new()));
-    assert_eq!(verify(&[], 0), Ok(vec![]));
+    assert!(verify(&[], 0).is_err());
 }
 
 #[test]
