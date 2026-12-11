@@ -1,0 +1,12 @@
+[package]
+name = "pxp-vm"
+version = "0.1.0"
+edition = "2024"
+description = "Small register bytecode interpreter for pxp"
+license = "MIT"
+
+[workspace]
+
+[dependencies]
+pxp-bytecode = { path = "../bytecode" }
+pxp-core = { path = "../core" }
