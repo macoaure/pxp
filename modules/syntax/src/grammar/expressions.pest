@@ -1,3 +1,7 @@
-expression = { addition }
-addition = { primary ~ ("+" ~ primary)* }
-primary = { integer | "(" ~ expression ~ ")" }
+expression = { comparison }
+comparison = { addition ~ (comparison_operator ~ addition)* }
+comparison_operator = { "===" | "!==" | "==" | "!=" | "<=" | ">=" | "<" | ">" }
+addition = { primary ~ (("+" | "-") ~ primary)* }
+primary = { integer | variable | "(" ~ expression ~ ")" }
+variable = { "$" ~ identifier }
+assignment_expression = { variable ~ "=" ~ expression }

@@ -11,6 +11,8 @@ use pest_derive::Parser;
 #[grammar = "grammar/literals.pest"]
 #[grammar = "grammar/expressions.pest"]
 #[grammar = "grammar/statements.pest"]
+#[grammar = "grammar/control.pest"]
+#[grammar = "grammar/loops.pest"]
 #[grammar = "grammar/functions.pest"]
 #[grammar = "grammar/program.pest"]
 /// Parser generated from the modular syntax grammar.

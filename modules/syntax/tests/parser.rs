@@ -60,3 +60,49 @@ fn accepts_i64_boundaries_and_rejects_overflow() {
 fn exposes_the_generated_parser() {
     assert!(SyntaxParser::parse(Rule::program, "function main() { return 0; }").is_ok());
 }
+
+#[test]
+fn parses_branching_and_switch_statements() {
+    let source = r#"
+        function main() {
+            if ($value > 0) { return 1; } else if ($value == 0) {
+                return 0;
+            } else { return -1; }
+
+            switch ($value) {
+                case 1: return 10;
+                case 2: return 20;
+                default: return 0;
+            }
+        }
+    "#;
+    let pairs = parse(source).unwrap();
+    let rules: Vec<_> = pairs.flatten().map(|pair| pair.as_rule()).collect();
+
+    assert!(rules.contains(&Rule::if_statement));
+    assert!(rules.contains(&Rule::else_clause));
+    assert!(rules.contains(&Rule::switch_statement));
+    assert!(rules.contains(&Rule::case_clause));
+    assert!(rules.contains(&Rule::default_clause));
+}
+
+#[test]
+fn parses_basic_loop_statements() {
+    let source = r#"
+        function main() {
+            while ($value < 10) { continue; }
+            do { break; } while ($value != 0);
+            for ($index = 0; $index < 3; $index = $index + 1) { continue; }
+            foreach ($items as $key => $item) { return $item; }
+        }
+    "#;
+    let pairs = parse(source).unwrap();
+    let rules: Vec<_> = pairs.flatten().map(|pair| pair.as_rule()).collect();
+
+    assert!(rules.contains(&Rule::while_statement));
+    assert!(rules.contains(&Rule::do_while_statement));
+    assert!(rules.contains(&Rule::for_statement));
+    assert!(rules.contains(&Rule::foreach_statement));
+    assert!(rules.contains(&Rule::break_statement));
+    assert!(rules.contains(&Rule::continue_statement));
+}

@@ -1,0 +1,10 @@
+while_statement = { "while" ~ "(" ~ expression ~ ")" ~ block }
+do_while_statement = { "do" ~ block ~ "while" ~ "(" ~ expression ~ ")" ~ ";" }
+for_statement = {
+    "for" ~ "(" ~ for_clause? ~ ";" ~ expression? ~ ";" ~ for_clause? ~ ")" ~ block
+}
+for_clause = { assignment_expression | expression }
+foreach_statement = {
+    "foreach" ~ "(" ~ expression ~ "as" ~ foreach_target ~ ")" ~ block
+}
+foreach_target = { variable ~ ("=>" ~ variable)? }

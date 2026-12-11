@@ -12,8 +12,10 @@ monolith.
 | `whitespace.pest` | Spaces, line endings, and comments |
 | `identifiers.pest` | Function and identifier names |
 | `literals.pest` | Signed decimal integer tokens |
-| `expressions.pest` | Addition and parenthesized expressions |
-| `statements.pest` | `return` statements |
+| `expressions.pest` | Variables, assignment expressions, arithmetic, and comparisons |
+| `statements.pest` | Returns, assignments, and loop-control statements |
+| `control.pest` | `if`, `else if`, `else`, and `switch` clauses |
+| `loops.pest` | `while`, `do while`, `for`, and `foreach` |
 | `functions.pest` | Function declarations and blocks |
 | `program.pest` | Top-level source boundaries |
 
@@ -32,9 +34,15 @@ The supported shape is intentionally small:
 
 ```text
 function name() {
-    return 1 + (2 + 3);
+    if ($value > 0) {
+        return 1 + (2 + 3);
+    }
+    return 0;
 }
 ```
 
 The parser currently accepts empty programs and empty function blocks because
 those policies belong to later semantic validation, not lexical recognition.
+The new control-flow rules are also syntactic only: they do not verify that a
+`break` is inside a loop, that a `case` is reachable, or that variables have
+been declared.

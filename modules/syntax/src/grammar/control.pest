@@ -1,0 +1,7 @@
+if_statement = { "if" ~ "(" ~ expression ~ ")" ~ block ~ else_clause? }
+else_clause = { "else" ~ (if_statement | block) }
+
+switch_statement = { "switch" ~ "(" ~ expression ~ ")" ~ "{" ~ switch_clause* ~ "}" }
+switch_clause = { case_clause | default_clause }
+case_clause = { "case" ~ expression ~ ":" ~ statement* }
+default_clause = { "default" ~ ":" ~ statement* }

@@ -1,2 +1,16 @@
-statement = { return_statement }
+statement = {
+    return_statement
+  | if_statement
+  | switch_statement
+  | while_statement
+  | do_while_statement
+  | for_statement
+  | foreach_statement
+  | assignment_statement
+  | break_statement
+  | continue_statement
+}
 return_statement = { "return" ~ expression ~ ";" }
+assignment_statement = { assignment_expression ~ ";" }
+break_statement = { "break" ~ ";" }
+continue_statement = { "continue" ~ ";" }
