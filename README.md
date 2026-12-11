@@ -19,6 +19,10 @@ core values, register bytecode, and an initial scalar interpreter. Runtime
 features will be added incrementally, and interfaces may change as the project
 develops.
 
+The current architectural rationale, invariants, benchmark evidence, and
+deferred alternatives are recorded in
+[`docs/implementation-decisions.md`](docs/implementation-decisions.md).
+
 ## Architecture
 
 The source tree follows the language pipeline:
