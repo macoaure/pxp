@@ -19,26 +19,16 @@ will be added incrementally, and APIs may change as the project develops.
 
 ## Architecture
 
-The repository is a Cargo workspace. The root package will orchestrate the
-runtime, while reusable runtime modules live under `modules/`:
+The source tree follows the language pipeline:
 
 ```text
-modules/
-└── core/
-    └── src/
-        ├── lib.rs       core module interface
-        └── memory.rs    memory manager and handles
-
 src/
-├── lexer/               PHP source into tokens
-├── parser/              tokens into the AST
-├── ast/                 syntax tree types
-├── compiler/            AST into executable representation
-└── runtime/             execution and PHP value semantics
+├── lexer/       PHP source into tokens
+├── parser/      tokens into the AST
+├── ast/         syntax tree types
+├── compiler/    AST into executable representation
+└── runtime/     execution and PHP value semantics
 ```
-
-The first core primitive is a typed memory manager with reusable slots and
-generation-checked handles.
 
 ## Getting started
 
