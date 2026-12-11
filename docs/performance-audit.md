@@ -32,9 +32,9 @@ as validações de valor inválido. O resultado foi pior: cerca de 27.8 µs em
 
 A alteração foi revertida. Nenhuma otimização foi integrada sem evidência.
 
-Também não foram removidas as validações de registradores: `VerifiedBytecode`
-é verificado com um `register_count`, mas `execute` recebe outro valor. Remover
-essa checagem poderia permitir acesso inválido quando esses contratos divergem.
+As validações redundantes de registradores foram removidas da execução: o
+`register_count` verificado é retido em `VerifiedBytecode` e usado para criar o
+frame, portanto a API não permite que os contratos divirjam.
 
 ## Conclusão
 

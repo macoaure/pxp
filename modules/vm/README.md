@@ -11,8 +11,8 @@ Supported instructions:
 
 Call `pxp_bytecode::verify` before passing bytecode to the interpreter. The VM
 accepts only the resulting `VerifiedBytecode` and executes it in a fresh
-`Value` register frame.
-Runtime errors include invalid registers for a mismatched frame and integer
+`Value` register frame. The verified register count is used for that frame, so
+a mismatched size cannot be supplied separately. Runtime errors include integer
 overflow. It does not implement a heap, garbage collector, PHP coercions, or
 JIT compilation yet.
 

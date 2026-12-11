@@ -20,6 +20,7 @@ fn verifier_accepts_initialized_program_and_exposes_instructions() {
     let verified = verify(&encode(&source), 3).unwrap();
 
     assert_eq!(verified.instructions(), source.as_slice());
+    assert_eq!(verified.register_count(), 3);
 }
 
 #[test]

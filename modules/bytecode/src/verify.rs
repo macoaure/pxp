@@ -8,12 +8,18 @@ use crate::{Instruction, VerifyError, codec::decode_at};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VerifiedBytecode {
     instructions: Vec<Instruction>,
+    register_count: u8,
 }
 
 impl VerifiedBytecode {
     /// Returns the checked instructions in execution order.
     pub fn instructions(&self) -> &[Instruction] {
         &self.instructions
+    }
+
+    /// Returns the register count checked during verification.
+    pub fn register_count(&self) -> u8 {
+        self.register_count
     }
 }
 
@@ -57,7 +63,10 @@ pub fn verify(words: &[u32], register_count: u8) -> Result<VerifiedBytecode, Ver
     if !returned {
         return Err(VerifyError::MissingReturn);
     }
-    Ok(VerifiedBytecode { instructions })
+    Ok(VerifiedBytecode {
+        instructions,
+        register_count,
+    })
 }
 
 fn check_registers(registers: &[u8], word: usize, register_count: u8) -> Result<(), VerifyError> {

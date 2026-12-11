@@ -10,8 +10,10 @@ com PHP.
 AST → HIR → MIR → bytecode → verify → VerifiedBytecode → VM → Value
 ```
 
-O verifier é executado antes da VM. A VM recebe apenas `VerifiedBytecode` e não
-repete as validações estruturais do bytecode em cada instrução.
+O verifier é executado antes da VM. `VerifiedBytecode` retém a quantidade de
+registradores validada, e a VM recebe apenas esse contrato; não há um segundo
+`register_count` independente nem validações estruturais repetidas em cada
+instrução.
 
 ## Regras atuais
 
@@ -21,7 +23,7 @@ repete as validações estruturais do bytecode em cada instrução.
 | `AddInt` | Soma dois inteiros `i32` com overflow rejeitado |
 | `Move` | Copia um valor já inicializado |
 | `Return` | Encerra a execução e retorna o valor do registrador |
-| Registrador inválido | Rejeitado pelo verifier ou pela validação do frame |
+| Registrador inválido | Rejeitado pelo verifier |
 | Leitura não inicializada | Rejeitada pelo verifier |
 | Programa vazio | Rejeitado por ausência de `Return` |
 | Programa sem `Return` | Rejeitado pelo verifier |

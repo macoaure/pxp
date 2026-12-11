@@ -19,5 +19,5 @@ fn compiles_and_executes_a_sum() {
     let words = lower_to_bytecode(&mir.functions[0]).unwrap();
     let bytecode = verify(&words, 3).unwrap();
 
-    assert_eq!(execute(&bytecode, 3).unwrap().as_int(), Some(42));
+    assert_eq!(execute(&bytecode).unwrap().as_int(), Some(42));
 }

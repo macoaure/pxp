@@ -29,7 +29,7 @@ fn bench_vm(c: &mut Criterion) {
         for count in [4, 256, 4096] {
             let bytecode = program(count, repeated.clone());
             c.bench_function(&format!("execute/{workload}/{count}"), |b| {
-                b.iter(|| black_box(execute(black_box(&bytecode), 2)));
+                b.iter(|| black_box(execute(black_box(&bytecode))));
             });
         }
     }

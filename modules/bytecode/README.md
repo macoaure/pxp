@@ -13,8 +13,9 @@ Each instruction starts with one 32-bit word in native `u32` form:
 are `LoadInt`, `AddInt`, `Move`, and `Return`.
 
 Call `verify` before execution. It returns an opaque `VerifiedBytecode` whose
-instructions have valid registers, initialized reads, and no instructions
-after `Return`. `LoadInt` initializes its destination; `AddInt` and `Move`
+instructions have valid registers, initialized reads, no instructions after
+`Return`, and a verified register count for the VM frame. `LoadInt` initializes
+its destination; `AddInt` and `Move`
 require initialized sources and initialize their destinations; `Return`
 requires an initialized source. Empty programs and programs without `Return`
 are rejected. Decode errors and invalid-register errors are preserved.
