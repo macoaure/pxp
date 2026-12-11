@@ -6,3 +6,10 @@ description = "Minimal register bytecode for pxp"
 license = "MIT"
 
 [dependencies]
+
+[dev-dependencies]
+criterion = "0.5"
+
+[[bench]]
+name = "bytecode"
+harness = false

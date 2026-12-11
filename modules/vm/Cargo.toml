@@ -10,5 +10,10 @@ pxp-bytecode = { path = "../bytecode" }
 pxp-core = { path = "../core" }
 
 [dev-dependencies]
+criterion = "0.5"
 pxp-compiler = { path = "../compiler" }
 pxp-syntax = { path = "../syntax" }
+
+[[bench]]
+name = "vm"
+harness = false
