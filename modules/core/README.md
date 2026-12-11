@@ -19,6 +19,11 @@ Source snapshot: `var/tmp/php-src` at commit `d4234d33b28`.
 | VM execution memory | `Zend/zend_execute.c` | [execution-memory.md](docs/execution-memory.md) |
 | Shared and persistent memory | `ext/opcache/` | [opcache-memory.md](docs/opcache-memory.md) |
 
+## Implementation plan
+
+The evaluated Rust architecture and staged implementation plan are in
+[implementation-plan.md](docs/implementation-plan.md).
+
 ## Working conclusion
 
 PHP separates raw allocation, value ownership, cycle collection, object
