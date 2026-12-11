@@ -7,6 +7,103 @@ use crate::{
     Register,
 };
 
+/// An error produced while lowering MIR to the bytecode format.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BytecodeLoweringError {
+    /// The function uses more registers than the bytecode frame can address.
+    RegisterCountOutOfRange { register_count: u32 },
+    /// An instruction refers to a register outside the function's frame.
+    InvalidRegister {
+        instruction: usize,
+        register: Register,
+        register_count: u32,
+    },
+    /// An integer cannot be represented by the bytecode's signed 32-bit value.
+    IntegerOutOfRange { instruction: usize, value: i64 },
+}
+
+impl std::fmt::Display for BytecodeLoweringError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::RegisterCountOutOfRange { register_count } => {
+                write!(
+                    formatter,
+                    "register count {register_count} does not fit in bytecode"
+                )
+            }
+            Self::InvalidRegister {
+                instruction,
+                register,
+                register_count,
+            } => write!(
+                formatter,
+                "instruction {instruction} refers to register {} outside frame of {register_count} registers",
+                register.0
+            ),
+            Self::IntegerOutOfRange { instruction, value } => write!(
+                formatter,
+                "integer {value} at instruction {instruction} does not fit in bytecode"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for BytecodeLoweringError {}
+
+/// Lowers one MIR function into encoded register bytecode.
+pub fn lower_to_bytecode(function: &MirFunction) -> Result<Vec<u32>, BytecodeLoweringError> {
+    if function.registers > u8::MAX as u32 {
+        return Err(BytecodeLoweringError::RegisterCountOutOfRange {
+            register_count: function.registers,
+        });
+    }
+
+    let mut instructions = Vec::with_capacity(function.instructions.len());
+    for (index, instruction) in function.instructions.iter().enumerate() {
+        let instruction = match instruction {
+            Instruction::Const { destination, value } => pxp_bytecode::Instruction::LoadInt {
+                dst: bytecode_register(function, index, *destination)?,
+                value: i32::try_from(*value).map_err(|_| {
+                    BytecodeLoweringError::IntegerOutOfRange {
+                        instruction: index,
+                        value: *value,
+                    }
+                })?,
+            },
+            Instruction::Add {
+                destination,
+                left,
+                right,
+            } => pxp_bytecode::Instruction::AddInt {
+                dst: bytecode_register(function, index, *destination)?,
+                lhs: bytecode_register(function, index, *left)?,
+                rhs: bytecode_register(function, index, *right)?,
+            },
+            Instruction::Return(register) => pxp_bytecode::Instruction::Return {
+                src: bytecode_register(function, index, *register)?,
+            },
+        };
+        instructions.push(instruction);
+    }
+
+    Ok(pxp_bytecode::encode(&instructions))
+}
+
+fn bytecode_register(
+    function: &MirFunction,
+    instruction: usize,
+    register: Register,
+) -> Result<u8, BytecodeLoweringError> {
+    if register.0 >= function.registers {
+        return Err(BytecodeLoweringError::InvalidRegister {
+            instruction,
+            register,
+            register_count: function.registers,
+        });
+    }
+    Ok(register.0 as u8)
+}
+
 /// Lowers syntax nodes into the normalized high-level representation.
 pub fn lower_to_hir(program: &Program) -> HirProgram {
     HirProgram {

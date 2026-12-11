@@ -1,8 +1,8 @@
 # pxp-compiler
 
-Minimal AST -> HIR -> MIR lowering crate. It depends only on the local
-`pxp-syntax` crate and intentionally has no runtime, `Value`, VM, or bytecode
-dependency.
+Minimal AST -> HIR -> MIR -> bytecode lowering crate. It depends on the local
+`pxp-syntax` and `pxp-bytecode` crates and intentionally has no runtime,
+`Value`, or VM dependency.
 
 Run locally with:
 
