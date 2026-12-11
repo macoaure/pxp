@@ -10,10 +10,10 @@ The reference point for regression comparisons is commit `abc9297` (`split
 runtime modules by subject`). Record the exact commit under test as well; do
 not use a moving branch name as a baseline.
 
-The current repository has no committed benchmark target or Criterion
-dependency. Until one is added, `cargo test --workspace --release` and the
-existing integration tests are build/execution sanity checks, not benchmark
-results. Do not report their elapsed time as a runtime metric.
+The repository now contains Criterion targets for `syntax`, `compiler`,
+`core`, `bytecode`, and `vm`. `cargo test --workspace --release` remains a
+build/execution sanity check, not a runtime benchmark; do not report its
+elapsed time as a performance metric.
 
 ## Reproducible environment
 
@@ -97,13 +97,14 @@ Build and run release tests for a smoke check:
 cargo test --workspace --release
 ```
 
-Once a Criterion target is present, use a named baseline and the same options
-for both revisions:
+Use a named baseline and the same options for both revisions:
 
 ```sh
-cargo bench --workspace --bench runtime -- --save-baseline abc9297
-cargo bench --workspace --bench runtime -- --save-baseline candidate
-cargo bench --workspace --bench runtime -- --baseline abc9297
+cargo bench -p pxp-syntax --bench ast -- --save-baseline abc9297
+cargo bench -p pxp-compiler --bench pipeline -- --save-baseline candidate
+cargo bench -p pxp-core --bench value -- --save-baseline candidate
+cargo bench -p pxp-bytecode --bench bytecode -- --save-baseline candidate
+cargo bench -p pxp-vm --bench vm -- --save-baseline candidate
 ```
 
 Run only one dataset or stage by its Criterion filter, for example:
