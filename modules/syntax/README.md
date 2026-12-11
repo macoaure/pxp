@@ -11,9 +11,9 @@ monolith.
 | --- | --- |
 | `whitespace.pest` | Spaces, line endings, and comments |
 | `identifiers.pest` | Function and identifier names |
-| `literals.pest` | Signed decimal integer tokens |
+| `literals.pest` | Signed decimal integers and quoted strings |
 | `expressions.pest` | Variables, assignment expressions, arithmetic, and comparisons |
-| `statements.pest` | Returns, assignments, and loop-control statements |
+| `statements.pest` | Echo, returns, assignments, and loop-control statements |
 | `control.pest` | `if`, `else if`, `else`, and `switch` clauses |
 | `loops.pest` | `while`, `do while`, `for`, and `foreach` |
 | `functions.pest` | Function declarations and blocks |
@@ -39,8 +39,9 @@ function name() {
 }
 ```
 
-The AST entry point supports function declarations without parameters, return
-statements, integer literals, addition, and parenthesized expressions. The raw
+The AST entry point also supports top-level `echo` statements with quoted
+strings. Function declarations without parameters, return statements, integer
+literals, addition, and parenthesized expressions remain supported. The raw
 Pest API remains available for the broader syntactic grammar, including the
 control-flow and variable rules listed above.
 

@@ -1,1 +1,2 @@
-program = { SOI ~ function* ~ EOI }
+program = { SOI ~ program_item* ~ EOI }
+program_item = { top_level_statement | function }

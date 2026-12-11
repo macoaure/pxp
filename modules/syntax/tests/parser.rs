@@ -81,6 +81,32 @@ fn lowers_the_supported_subset_to_ast() {
 }
 
 #[test]
+fn lowers_top_level_echo_and_decodes_string_escapes() {
+    let program = parse_program(r#"echo "hello\n\"world\\"; echo "again";"#).unwrap();
+
+    assert_eq!(
+        program.statements,
+        vec![
+            Statement::Echo(Expression::String("hello\n\"world\\".into())),
+            Statement::Echo(Expression::String("again".into())),
+        ]
+    );
+}
+
+#[test]
+fn keeps_top_level_echoes_in_source_order() {
+    let program = parse_program("echo \"first\"; echo \"second\";").unwrap();
+
+    assert_eq!(
+        program.statements,
+        vec![
+            Statement::Echo(Expression::String("first".into())),
+            Statement::Echo(Expression::String("second".into())),
+        ]
+    );
+}
+
+#[test]
 fn reports_malformed_input() {
     assert!(matches!(
         parse_program("function main() { return 1 +; }"),

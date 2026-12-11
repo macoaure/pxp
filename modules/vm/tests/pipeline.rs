@@ -6,6 +6,7 @@ use pxp_vm::execute;
 #[test]
 fn compiles_and_executes_a_sum() {
     let program = Program {
+        statements: vec![],
         functions: vec![Function {
             name: "main".into(),
             body: vec![Statement::Return(Expression::Add(

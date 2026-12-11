@@ -7,6 +7,7 @@ use pxp_syntax::{Expression, Function, Program, Statement};
 
 fn source() -> Program {
     Program {
+        statements: vec![],
         functions: vec![Function {
             name: "main".into(),
             body: vec![Statement::Return(Expression::Add(

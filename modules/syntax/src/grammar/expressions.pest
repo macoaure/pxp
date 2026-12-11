@@ -2,6 +2,6 @@ expression = { comparison }
 comparison = { addition ~ (comparison_operator ~ addition)* }
 comparison_operator = { "===" | "!==" | "==" | "!=" | "<=" | ">=" | "<" | ">" }
 addition = { primary ~ (("+" | "-") ~ primary)* }
-primary = { integer | variable | "(" ~ expression ~ ")" }
+primary = { integer | string | variable | "(" ~ expression ~ ")" }
 variable = { "$" ~ identifier }
 assignment_expression = { variable ~ "=" ~ expression }

@@ -5,6 +5,8 @@
 pub enum Expression {
     /// An integer literal.
     Integer(i64),
+    /// A quoted string literal with its escapes decoded.
+    String(String),
     /// An integer addition expression.
     Add(Box<Expression>, Box<Expression>),
 }

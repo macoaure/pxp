@@ -26,6 +26,7 @@ fn expression(size: usize, nested: bool) -> Expression {
 
 fn program(size: usize, nested: bool) -> Program {
     Program {
+        statements: vec![],
         functions: vec![Function {
             name: "main".into(),
             body: vec![Statement::Return(expression(size, nested))],

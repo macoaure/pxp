@@ -10,6 +10,8 @@ statement = {
   | break_statement
   | continue_statement
 }
+top_level_statement = { echo_statement }
+echo_statement = { "echo" ~ expression ~ ";" }
 return_statement = { "return" ~ expression ~ ";" }
 assignment_statement = { assignment_expression ~ ";" }
 break_statement = { "break" ~ ";" }

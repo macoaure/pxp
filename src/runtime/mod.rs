@@ -70,6 +70,7 @@ pub fn execute_source(source: &str) -> Result<Value, ExecuteError> {
     };
 
     let program = pxp_syntax::Program {
+        statements: vec![],
         functions: vec![function.clone()],
     };
     let hir = lower_to_hir(&program);

@@ -125,12 +125,14 @@ fn lower_function_to_hir(function: &pxp_syntax::Function) -> HirFunction {
 fn lower_statement_to_hir(statement: &Statement) -> HirStatement {
     match statement {
         Statement::Return(expression) => HirStatement::Return(lower_expression_to_hir(expression)),
+        Statement::Echo(_) => unreachable!("top-level echo is not lowered as a function statement"),
     }
 }
 
 fn lower_expression_to_hir(expression: &Expression) -> HirExpression {
     match expression {
         Expression::Integer(value) => HirExpression::Integer(*value),
+        Expression::String(_) => unreachable!("strings are not lowered yet"),
         Expression::Add(left, right) => HirExpression::Add(
             Box::new(lower_expression_to_hir(left)),
             Box::new(lower_expression_to_hir(right)),

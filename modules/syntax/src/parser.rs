@@ -81,12 +81,25 @@ pub fn parse_program(source: &str) -> Result<Program, ParseProgramError> {
         .next()
         .ok_or_else(|| unreachable!("program parsing always returns a program pair"))?;
 
-    program
+    let mut statements = Vec::new();
+    let mut functions = Vec::new();
+    for item in program
         .into_inner()
         .filter(|pair| pair.as_rule() != Rule::EOI)
-        .map(|pair| lower_function(source, pair))
-        .collect::<Result<Vec<_>, _>>()
-        .map(|functions| Program { functions })
+    {
+        let item = item.into_inner().next().unwrap();
+        match item.as_rule() {
+            Rule::top_level_statement => {
+                statements.push(lower_statement(source, item.into_inner().next().unwrap())?)
+            }
+            Rule::function => functions.push(lower_function(source, item)?),
+            _ => unreachable!("valid program item has a statement or function"),
+        }
+    }
+    Ok(Program {
+        statements,
+        functions,
+    })
 }
 
 fn lower_function(source: &str, pair: Pair<'_, Rule>) -> Result<Function, ParseProgramError> {
@@ -122,15 +135,17 @@ fn lower_statement(source: &str, pair: Pair<'_, Rule>) -> Result<Statement, Pars
                 .ok_or_else(|| unreachable!("valid statement has an inner statement"))?,
         );
     }
-    if pair.as_rule() != Rule::return_statement {
-        return Err(unsupported(pair));
-    }
-
+    let rule = pair.as_rule();
     let expression = pair
+        .clone()
         .into_inner()
         .next()
-        .ok_or_else(|| unreachable!("valid return has an expression"))?;
-    Ok(Statement::Return(lower_expression(source, expression)?))
+        .ok_or_else(|| unreachable!("valid statement has an expression"))?;
+    match rule {
+        Rule::return_statement => Ok(Statement::Return(lower_expression(source, expression)?)),
+        Rule::echo_statement => Ok(Statement::Echo(lower_expression(source, expression)?)),
+        _ => Err(unsupported(pair)),
+    }
 }
 
 fn lower_expression(source: &str, pair: Pair<'_, Rule>) -> Result<Expression, ParseProgramError> {
@@ -190,8 +205,31 @@ fn lower_expression(source: &str, pair: Pair<'_, Rule>) -> Result<Expression, Pa
             .parse()
             .map(Expression::Integer)
             .map_err(|_| unsupported(pair)),
+        Rule::string => decode_string(pair),
         _ => Err(unsupported(pair)),
     }
+}
+
+fn decode_string(pair: Pair<'_, Rule>) -> Result<Expression, ParseProgramError> {
+    let value = &pair.as_str()[1..pair.as_str().len() - 1];
+    let mut decoded = String::with_capacity(value.len());
+    let mut chars = value.chars();
+    while let Some(character) = chars.next() {
+        if character != '\\' {
+            decoded.push(character);
+            continue;
+        }
+        let escaped = chars.next().ok_or_else(|| unsupported(pair.clone()))?;
+        decoded.push(match escaped {
+            '"' => '"',
+            '\\' => '\\',
+            'n' => '\n',
+            'r' => '\r',
+            't' => '\t',
+            _ => return Err(unsupported(pair)),
+        });
+    }
+    Ok(Expression::String(decoded))
 }
 
 fn unsupported(pair: Pair<'_, Rule>) -> ParseProgramError {
