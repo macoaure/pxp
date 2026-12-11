@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/pxp-logo.svg?v=2" alt="pxp logo" width="320">
+  <img src=".github/assets/img/logo.svg?v=2" alt="pxp logo" width="320">
 </p>
 
 # pxp
