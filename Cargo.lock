@@ -426,6 +426,13 @@ dependencies = [
 [[package]]
 name = "pxp"
 version = "0.1.0"
+dependencies = [
+ "pxp-bytecode",
+ "pxp-compiler",
+ "pxp-core",
+ "pxp-syntax",
+ "pxp-vm",
+]
 
 [[package]]
 name = "pxp-bytecode"

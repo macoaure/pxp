@@ -51,6 +51,18 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
+The first executable slice accepts one source file and runs its single `main`
+function:
+
+```sh
+pxp path/to/program.pxp
+```
+
+For example, a supported file is `function main() { return 20 + 22; }`, which
+prints `42`. This slice supports only integer literals, addition, and returning
+an expression from `main`; PHP tags, variables, control flow, and other
+language features are not supported.
+
 Tests are organized by seam rather than colocated with implementation:
 
 ```text

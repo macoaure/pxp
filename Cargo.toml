@@ -16,3 +16,8 @@ members = [
 ]
 
 [dependencies]
+pxp-bytecode = { path = "modules/bytecode" }
+pxp-compiler = { path = "modules/compiler" }
+pxp-core = { path = "modules/core" }
+pxp-syntax = { path = "modules/syntax" }
+pxp-vm = { path = "modules/vm" }
