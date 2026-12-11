@@ -1,154 +1,237 @@
-# Plano de implementação do runtime em Rust
+# Plano revisado de implementação do PXP
 
-Este plano avalia a proposta de uma VM baseada em registradores, execução
-adaptativa, JIT em múltiplos níveis e gerenciamento de memória híbrido para o
-pxp.
+Este plano reavalia a proposta da VM registradora, execução adaptativa, JIT em
+tiers e gerenciamento de memória híbrido para um runtime independente escrito
+em Rust.
 
-Conclusão curta: a direção é tecnicamente válida, mas a ordem proposta começa
-pelas partes de maior risco. O caminho mais seguro é construir primeiro um
-runtime correto e observável, com uma representação de valores estável; só
-depois adicionar especialização, JIT e otimizações de alocação.
+## Conclusão
+
+A proposta é tecnicamente consistente, mas ainda coloca infraestrutura de
+memória antes de um pipeline executável. O primeiro marco deve ser vertical:
+
+```text
+PHP reduzido → HIR → bytecode → interpretador → resultado observável
+```
+
+O gerenciamento de memória deve ser introduzido como contrato mínimo desse
+pipeline e aprofundado somente quando houver valores, arrays, chamadas e testes
+para exercitá-lo.
 
 ## 1. Decisões arquiteturais
 
-### 1.1 Linguagem principal: Rust
+### 1.1 Rust no núcleo
 
-**Escolha:** implementar o núcleo em Rust desde o início.
+O PXP é um runtime novo, não uma substituição incremental dentro do `php-src`.
+Portanto, a VM e o modelo de valores devem ser implementados em Rust desde o
+início. A compatibilidade com extensões Zend fica para um adapter posterior.
 
-**Motivo:** o pxp é um runtime novo, não um patch incremental dentro do
-`php-src`. Manter a VM em C só é melhor quando a compatibilidade binária com
-extensões existentes é requisito imediato. Em Rust podemos manter segurança de
-memória no núcleo e reservar `unsafe` para alocação, JIT e FFI.
+Esse adapter deve usar `#[repr(C)]`, handles opacos e funções `extern "C"`, sem
+expor layouts Rust. A [documentação oficial de FFI do Rust](https://doc.rust-lang.org/nomicon/ffi.html)
+recomenda encapsular a interface C insegura atrás de uma API segura.
 
-**Compatibilidade futura:** expor uma camada C pequena, baseada em `#[repr(C)]`,
-handles opacos e funções `extern "C"`. Não expor structs Rust diretamente. A
-documentação oficial do Rust recomenda encapsular APIs C inseguras em uma
-interface segura e exige representação compatível para structs C ([Rustonomicon,
-FFI](https://doc.rust-lang.org/nomicon/ffi.html)).
+### 1.2 `Value` com contrato explícito
 
-### 1.2 VM: registradores, mas sem fixar prematuramente o bytecode
-
-**Escolha:** uma VM interna baseada em registradores virtuais, com instruções
-compactas e palavras de extensão.
-
-**Motivo:** registradores reduzem movimentação implícita de operandos e tornam
-mais direta a entrada para SSA e JIT. Porém, exigir que toda instrução caiba em
-32 bits desde o primeiro dia é uma restrição de formato, não uma otimização
-comprovada.
-
-O formato inicial deve permitir:
-
-- opcode compacto;
-- operandos em registradores virtuais;
-- constantes e saltos em tabelas auxiliares;
-- palavras estendidas para operandos grandes;
-- metadados de debug sem aumentar toda instrução;
-- validação e disassembly determinísticos.
-
-A representação de execução não deve ser acoplada à representação serializada
-do bytecode. Assim podemos alterar a codificação sem reescrever o interpretador
-ou o JIT.
-
-### 1.3 Execução: interpretador primeiro, tiers depois
-
-**Escolha:** três níveis, introduzidos gradualmente:
-
-1. interpretador genérico;
-2. baseline JIT;
-3. JIT otimizador.
-
-Especialização adaptativa e superinstruções só entram quando houver contadores,
-guards, fallback e desotimização testados.
-
-**Motivo:** JIT exige uma semântica estável, pontos de entrada, tratamento de
-exceções, chamadas, debugging e invalidação. Implementá-lo antes do
-interpretador torna cada bug difícil de localizar.
-
-Para o primeiro backend, Cranelift é uma escolha melhor que LLVM ou um gerador
-de código próprio: ele é uma biblioteca Rust para gerar código de máquina a
-partir de IR, possui uso em JIT/AOT e suporta x86-64, AArch64, s390x e RISC-V
-([Cranelift](https://cranelift.dev/)).
-
-### 1.4 Memória: heap próprio antes de trocar o allocator
-
-**Escolha:** separar quatro problemas:
+O layout de `Value` precisa ser decidido antes de otimizações. A proposta
+inicial é duas palavras de 64 bits, totalizando 16 bytes em plataformas de 64
+bits:
 
 ```text
-Allocator de bytes
-├── Heap de valores PHP não móvel
-├── Regiões temporárias
-├── Contagem de referências + destrutores
-└── Coletor de ciclos
+Value
+├── type_and_flags: u64
+└── payload:        u64
 ```
 
-Não escolheria mimalloc como requisito inicial. Um allocator externo pode
-melhorar fragmentação ou throughput, mas não resolve refcount, ciclos,
-destrutores, memory_limit, memória persistente ou objetos que escapam de uma
-região. Primeiro instrumentamos o backend padrão/Rust e comparamos ZendMM,
-mimalloc e jemalloc em workloads reais.
+Isso deve ser verificado com `size_of`, alinhamento e testes de layout; um
+`enum` Rust não deve ser presumido como tendo esse tamanho.
 
-### 1.5 Ownership: handles estáveis e não ponteiros móveis
+Representação inicial:
 
-**Escolha:** objetos PHP vivem em um heap não móvel e são referenciados por
-handles estáveis dentro do runtime. O handle não deve ser um ponteiro Rust
-exposto ao bytecode.
+| Tipo | Representação |
+| --- | --- |
+| null, bool, int, float | inline |
+| string | referência a armazenamento refcountado |
+| array | referência a armazenamento COW |
+| object | referência ao heap de objetos |
+| PHP reference | célula compartilhada mutável |
+| weak reference | referência não proprietária validada |
+| FFI object | handle opaco |
+| constante imutável | índice em armazenamento compartilhado |
 
-**Motivo:** isso permite detectar handles inválidos, separar identidade de
-endereço e manter uma porta para persistência ou compactação futura. Também
-evita que uma região temporária contenha um objeto que escapou.
+Na primeira versão, não adotar NaN boxing ou tagged pointers como requisito.
+Eles podem ser comparados depois que o layout de 16 bytes tiver benchmarks.
 
-`Rc<T>`/`Weak<T>` são referências úteis para estruturas Rust auxiliares, mas
-não devem ser o modelo direto dos valores PHP: `Rc` é single-threaded e ciclos
-de referências fortes continuam sendo um problema ([std::rc](https://doc.rust-lang.org/std/rc/),
-[Weak](https://doc.rust-lang.org/std/rc/struct.Weak.html)). O runtime precisa
-controlar refcounts, destrutores e traversal de valores PHP.
+### 1.3 Referências diretas versus handles
 
-### 1.6 GC: trial deletion primeiro; incremental depois
+Não devemos transformar handles universais em uma decisão definitiva. Há um
+trade-off real:
 
-**Escolha:** começar com contagem de referências e um coletor de ciclos
-stop-the-world, inspirado no mecanismo purple/grey/white/black do PHP. Só
-adicionar coleta incremental depois de existir uma barreira de mutação correta.
-
-**Motivo:** o coletor incremental exige write barriers, estados intermediários,
-reentrada e métricas de pausa. A versão inicial deve priorizar correção e
-diagnóstico.
-
-## 2. O que é aproveitado e o que é rejeitado da proposta
-
-| Ideia | Decisão | Ponderação |
+| Estratégia | Benefício | Custo |
 | --- | --- | --- |
-| VM baseada em registradores | Adotar | Boa ponte para SSA e JIT; manter formato flexível. |
-| Bytecode fixo de 32 bits | Adiar como detalhe | Pode economizar cache, mas operandos, constantes e metadados precisam de extensão. |
-| Especialização adaptativa | Adotar depois do interpretador | Exige guards, contadores e fallback sem alterar semântica. |
-| Superinstruções | Adiar | Benefício menor que o custo de geração, invalidação e debug no início. |
-| SSA | Adotar no IR | Não colocar SSA diretamente no bytecode; o IR pode ser reconstruído. |
-| Tiered JIT | Adotar em fases | O baseline vem antes do otimizador; ambos dependem de um interpretador correto. |
-| LLVM | Não inicialmente | Custo de build e footprint altos para a primeira versão. |
-| Cranelift | Preferir como primeiro backend | Integra naturalmente com Rust e reduz código unsafe próprio. |
-| mimalloc/jemalloc | Medir antes de escolher | O allocator não substitui o modelo de lifetime do PHP. |
-| Regiões | Adotar para temporários | Parser, compiler e frames temporários; não para objetos que escapam. |
-| Reference counting | Adotar | Aproxima destruição determinística do PHP e funciona bem no caminho acíclico. |
-| RC elision/borrowed refs | Adiar | Exige análise de lifetime e uma definição precisa de pontos observáveis. |
-| GC incremental | Adiar | Primeiro implementar ciclo collector correto e instrumentado. |
-| Moving GC | Não inicialmente | Complica ponteiros nativos, FFI e identidade de objetos. |
-| Typed arrays/unboxed values | Adiar | PHP permite heterogeneidade, referências e mutações que invalidam especializações. |
-| Escape analysis | Adiar | Só é segura após semântica de efeitos, destrutores e aliases estar definida. |
-| Compatibilidade Zend ABI | Isolar como adapter | Não deve contaminar o modelo interno antes de existir uma necessidade concreta. |
+| ponteiro direto não móvel | menos indireção e melhor localidade | `unsafe`, ponteiros obsoletos e validação difícil |
+| índice + geração | segurança lógica e detecção de use-after-free | indireção e pressão adicional no cache |
+| híbrida | otimiza o caminho quente sem perder handles em fronteiras | maior complexidade de implementação |
 
-## 3. Estrutura de módulos proposta
+**Escolha inicial:** `HeapRef` abstrato, implementado primeiro como índice +
+geração. Só medir ponteiros diretos depois que o interpretador estiver correto.
+O bytecode não deve conhecer o formato físico do `HeapRef`.
+
+### 1.4 Isolates e contextos
+
+Cada execução deve possuir um `RuntimeContext`/isolate com:
+
+- VM e registradores;
+- heap mutável;
+- orçamento e contabilidade de memória;
+- raízes e coletor de ciclos;
+- object store;
+- filas de exceção e finalização.
+
+Metadados imutáveis podem ser compartilhados depois. Isolate não é sandbox de
+segurança: código nativo/FFI precisa de uma política separada.
+
+O contexto deve existir já no núcleo executável, mesmo que inicialmente haja
+apenas um isolate e uma thread. Isso evita globals que depois bloqueiam
+concorrência e testes isolados.
+
+### 1.5 HIR antes do bytecode
+
+O compilador deve ter uma HIR que represente explicitamente:
+
+- efeitos colaterais;
+- aliases e referências;
+- coerções PHP;
+- exceções;
+- criação/destruição de valores;
+- pontos de chamada e retorno.
+
+O bytecode é uma representação de execução, não o lugar para esconder toda a
+análise de ownership. SSA pode ser construído no IR do compilador depois, sem
+ser o formato público da VM.
+
+### 1.6 VM e execução adaptativa
+
+A direção de registradores é adequada, mas a codificação fixa de 32 bits deve
+ser adiada. O formato inicial deve suportar opcode compacto, registradores,
+constantes, saltos, palavras estendidas, debug e validação.
+
+O interpretador genérico é a implementação de referência. Especializações só
+entram com contador, guard, fallback e desotimização testados. Superinstruções e
+direct threading ficam para depois de provar que dispatch é um gargalo.
+
+### 1.7 JIT
+
+Manter os tiers propostos, mas em ordem estrita:
+
+1. Tier 0: interpretador;
+2. Tier 1: baseline JIT;
+3. Tier 2: JIT otimizador.
+
+Cranelift é o candidato inicial para Tier 1 porque é uma biblioteca Rust para
+geração de código JIT/AOT ([Cranelift](https://cranelift.dev/)). Ele não fornece
+sozinho safepoints, deotimização, integração de GC ou gerenciamento do code
+cache; esses mecanismos pertencem ao PXP.
+
+### 1.8 Memória e allocator
+
+Separar os problemas:
+
+```text
+allocator de bytes
+├── heap de valores não móvel
+├── regiões temporárias
+├── ownership/refcount e destrutores
+└── coletor de ciclos
+```
+
+Não adotar mimalloc/jemalloc como requisito inicial. Primeiro usar um backend
+portátil e instrumentado, com orçamento por isolate, memória usada, pico,
+quantidade de alocações e tamanho por classe. Um allocator não resolve COW,
+destrutores, ciclos ou `memory_limit`.
+
+Rust também não garante que toda falha de alocação vire uma exceção recuperável:
+o allocator global pode abortar, e `handle_alloc_error` diverge ([GlobalAlloc](https://doc.rust-lang.org/std/alloc/trait.GlobalAlloc.html),
+[handle_alloc_error](https://doc.rust-lang.org/std/alloc/fn.handle_alloc_error.html)).
+O PXP precisa de APIs falíveis explícitas para operações que devem produzir
+erro de runtime.
+
+### 1.9 COW e ownership
+
+Copy-on-write é parte da semântica de arrays, não uma otimização opcional:
+
+```text
+$a = [1, 2, 3]
+$b = $a
+$b[0] = 10   # separa somente quando necessário
+```
+
+As operações semânticas devem ser compartilhadas pelo interpretador e pelo JIT:
+`retain`, `release`, `borrow`, `ensure_unique` e `separate`. Uma cópia física
+deve acontecer quando a mutação observar compartilhamento, referência ou outra
+condição que impeça a alteração in-place.
+
+### 1.10 Destruição e GC
+
+O contrato precisa cobrir antes do GC incremental:
+
+- reentrada de destrutores;
+- ressurreição de objetos;
+- `WeakMap` e referências fracas;
+- frames suspensos de fibers;
+- recursos nativos;
+- exceções durante unwind;
+- ordem de shutdown;
+- overflow e saturação de refcount.
+
+O manual do PHP registra que um destrutor que recria referências ao próprio
+objeto não é chamado uma segunda vez, e que desde o PHP 8.4 destrutores de
+objetos coletados durante uma Fiber podem executar em uma `gc_destructor_fiber`
+separada ([manual de destrutores](https://www.php.net/oop5.decon)). Esses casos
+devem virar testes do contrato semântico.
+
+Começar com RC + ciclo collector stop-the-world. Só introduzir coleta
+incremental depois de existir uma barreira de mutação correta e métricas de
+pausa.
+
+## 2. O que adotar, adiar ou rejeitar
+
+| Técnica | Decisão | Ponderação |
+| --- | --- | --- |
+| VM registradora | Adotar | Boa base para especialização e SSA. |
+| HIR | Adotar imediatamente | Centraliza aliases, efeitos, coerções e exceções. |
+| Bytecode fixo de 32 bits | Adiar | Pode limitar operandos e metadados sem prova de ganho. |
+| `Value` de 16 bytes | Adotar como hipótese mensurável | Dá contrato de layout sem impedir alternativas futuras. |
+| Handles universais | Rejeitar como dogma | Comparar handle, índice e ponteiro direto encapsulado. |
+| Handles geracionais | Adotar primeiro | Favorecem correção e testes; medir custo depois. |
+| Isolates | Adotar como contexto | Evitam estado global; não são sandbox. |
+| COW | Adotar no núcleo semântico | Necessário para arrays e atribuição PHP. |
+| Regiões | Adotar para temporários | Lexer, compiler, frames e request temporária. |
+| mimalloc/jemalloc | Adiar e medir | Backend não substitui política de lifetime. |
+| RC | Adotar | Bom caminho para destruição acíclica. |
+| GC incremental | Adiar | Exige barreiras, reentrada e estados complexos. |
+| Moving GC | Rejeitar inicialmente | Complica FFI, identidade e ponteiros nativos. |
+| Arrays tipados/unboxed | Adiar | Heterogeneidade, referências e COW limitam o escopo. |
+| Escape analysis/RC elision | Adiar | Dependem de HIR, efeitos e aliases confiáveis. |
+| Cranelift | Avaliar no baseline JIT | Evita backend nativo próprio no primeiro JIT. |
+| LLVM | Não inicialmente | Custo de build e footprint maiores. |
+| ABI Zend | Adapter posterior | Não contaminar o núcleo independente. |
+
+## 3. Estrutura modular
 
 ```text
 modules/
 ├── core/
 │   ├── docs/
 │   └── src/
-│       ├── allocator/       bytes, limites e métricas
-│       ├── value/           valores, tags e headers
-│       ├── heap/            handles e armazenamento não móvel
-│       ├── ownership/       retain/release e destrutores
-│       ├── gc/              raízes, traversal e coleta de ciclos
-│       ├── arena/            regiões temporárias
-│       └── object_store/    identidade e ciclo de vida de objetos
+│       ├── allocator/       bytes, orçamento e métricas
+│       ├── value/           layout de Value e tags
+│       ├── heap/            HeapRef e armazenamento não móvel
+│       ├── ownership/       COW, retain/release e destrutores
+│       ├── gc/              raízes, traversal e ciclos
+│       ├── arena/           regiões temporárias
+│       ├── object_store/    identidade e lifecycle de objetos
+│       └── isolate/         RuntimeContext e orçamento
+├── frontend/
+├── hir/
 ├── bytecode/
 ├── compiler/
 ├── vm/
@@ -159,144 +242,146 @@ modules/
 └── opcache/
 ```
 
-O `core` não deve depender do compilador, da VM ou do frontend PHP. A direção
-das dependências deve ser:
+Dependências:
 
 ```text
-frontend → compiler → bytecode → vm → core
-ffi ───────────────────────────────→ core
+frontend → hir → compiler → bytecode → vm → core
+ffi ─────────────────────────────────────────→ core
 opcache → compiler + core
 ```
 
-## 4. Plano por fases
+`core` não depende da VM, do compilador ou do frontend. O `RuntimeContext`
+entra no núcleo para fornecer isolamento, mas não conhece instruções de
+bytecode.
 
-### Fase 0 — Contrato semântico e baseline
+## 4. Roadmap vertical
 
-- Fixar uma revisão do `php-src` para comparação.
-- Criar casos PHPT/diferenciais para valores, arrays, objetos, referências,
-  destrutores, exceções e ciclos.
-- Definir o que significa compatibilidade: linguagem, extensões, ABI ou apenas
-  comportamento observável.
-- Medir RSS, alocações, tempo de execução, pausas de GC e falhas.
+### Fase 0 — Contrato semântico
 
-**Saída:** baseline reproduzível e lista de semânticas que não podem mudar.
+- Fixar a versão PHP de referência e a plataforma inicial, por exemplo Linux
+  x86-64, como decisão explícita e revisável.
+- Definir o subconjunto inicial: escalares, strings, arrays, funções, chamadas,
+  referências, objetos, exceções e ausência/presença de fibers.
+- Criar PHPT/differential tests e baseline reproduzível.
+- Definir matriz de conformidade: semântica PHP, extensões, ABI e performance.
 
-### Fase 1 — Value model e heap não móvel
+**Saída:** casos suportados, incompatibilidades declaradas e métricas base.
 
-- Definir `Value`/`Zval` interno para escalares e handles heap.
-- Definir headers de tipo, flags, identidade e estado de destruição.
-- Implementar heap de handles com geração para detectar use-after-free lógico.
-- Separar memória de request, persistente e compartilhada no contrato.
-- Implementar testes de criação, cópia, release, destrutor e invalidação.
+### Fase 1 — Executable Nucleus
 
-**Não fazer ainda:** JIT, mimalloc, regiões para valores escapáveis ou
-otimização de layout.
+- Criar `RuntimeContext` com um único isolate e um orçamento simples.
+- Implementar `Value` escalar com layout testado.
+- Criar HIR mínima para constantes, operações e retorno.
+- Criar bytecode registrador pequeno, verificador e disassembler.
+- Implementar interpretador com constantes, aritmética, chamadas e retorno.
+- Produzir saída observável e comparar com o baseline.
 
-### Fase 2 — Allocator e instrumentação
+**Não fazer:** GC completo, JIT, allocator externo ou layouts especializados.
 
-- Criar uma interface de allocator atrás do heap.
-- Implementar primeiro o backend mais simples e portátil disponível.
-- Contabilizar bytes reservados, bytes usados, pico, número de alocações e
-  tamanho por classe.
-- Adicionar limites e erros de overflow.
-- Comparar backends somente após existir workload representativo.
+### Fase 2 — Heap, ownership e COW
 
-**Critério:** nenhum backend pode alterar a semântica dos valores.
+- Implementar `HeapRef` como índice + geração.
+- Adicionar strings e arrays genéricos refcountados.
+- Implementar `retain`, `release`, `borrow`, `ensure_unique` e `separate`.
+- Definir destrutor por tipo e comportamento de OOM falível.
+- Implementar COW e testar aliases, mutação e referências.
+- Contabilizar bytes por isolate e por domínio.
 
-### Fase 3 — Ownership e destrutores
+### Fase 3 — Objetos e ciclo de vida
 
-- Implementar `retain/release` para valores refcountados.
-- Definir destrutores por tipo e ordem de destruição de campos filhos.
-- Testar aliases, referências, objetos com destrutor e reentrada.
-- Adicionar handles fracos/não proprietários apenas onde o object model exigir.
+- Implementar object store, identidade, propriedades e closures básicas.
+- Definir reentrada, ressurreição, destrutor único e shutdown.
+- Adicionar referências fracas e recursos nativos opacos.
+- Manter frames e temporários rastreáveis.
 
-### Fase 4 — Regiões temporárias
+### Fase 4 — Cycle collector
 
-- Implementar arena/checkpoint para lexer, parser, compiler e temporários de
-  execução.
-- Exigir uma operação explícita para promover dados para o heap de valores.
-- Testar que nenhum handle do heap aponta para memória de arena liberada.
+- Enumerar filhos por tipo.
+- Registrar possíveis raízes.
+- Implementar trial deletion/mark-scan stop-the-world.
+- Testar ciclos em arrays, objetos, referências, WeakMap simulado e fibers
+  suspensas.
+- Medir raízes, nós visitados, ciclos, destrutores e pausas.
 
-### Fase 5 — Cycle collector
+### Fase 5 — Regiões e memória persistente
 
-- Registrar possíveis raízes apenas para valores collectable.
-- Implementar traversal de filhos por tipo.
-- Começar com coleta completa stop-the-world.
-- Medir raízes, nós visitados, ciclos encontrados e tempo de destrutores.
-- Só depois avaliar threshold e coleta incremental.
+- Implementar arenas para frontend, HIR, compiler e temporários de frame.
+- Exigir promoção explícita para valores que escapam.
+- Definir regiões de request, persistent e shared.
+- Definir bytecode e metadados relocáveis antes de cache persistente.
 
-### Fase 6 — Bytecode e interpretador
+### Fase 6 — Interpretador adaptativo
 
-- Definir instruções registradoras genéricas.
-- Implementar assembler/disassembler e verificador de bytecode.
-- Implementar chamadas, retorno, exceções, variáveis locais e temporários.
-- Manter fallback genérico para todos os tipos PHP.
-- Criar testes diferenciais contra o baseline.
+- Adicionar contadores por opcode e call site.
+- Criar inline caches e handlers especializados.
+- Exigir guard, fallback e desotimização para cada especialização.
+- Experimentar superinstruções somente após medir dispatch.
 
-### Fase 7 — Especialização adaptativa
+### Fase 7 — Memory optimization
 
-- Adicionar contadores por opcode/call site.
-- Criar inline caches para operações que se beneficiam de tipos estáveis.
-- Emitir variantes especializadas com guards.
-- Implementar desotimização/fallback quando o tipo observado mudar.
-- Só então experimentar superinstruções.
+- Comparar allocator padrão, ZendMM conceitual, mimalloc e jemalloc.
+- Medir slabs, packed arrays, mapas pequenos e strings curtas.
+- Adicionar typed arrays apenas como representação interna comprovadamente
+  reversível para o formato genérico.
 
 ### Fase 8 — Baseline JIT
 
-- Traduzir blocos quentes para Cranelift.
-- Compartilhar a mesma semântica de Value, exceções e chamadas do
-  interpretador.
-- Definir safepoints e retorno seguro ao interpretador.
-- Medir custo de compilação, memória de código e ganho real.
+- Selecionar funções/blocos quentes.
+- Traduzir genericamente para Cranelift.
+- Definir helpers do runtime, safepoints, exceções, fallback e code cache.
+- Medir tempo de compilação, memória de código e ganho líquido.
 
 ### Fase 9 — JIT otimizador
 
-- Introduzir IR SSA com guards explícitos.
-- Adicionar inlining limitado, constant folding, eliminação de checks e
-  representação especializada de valores.
-- Implementar invalidation e deotimização antes de otimizações agressivas.
-- Avaliar escape analysis somente com testes de alias/destrutor completos.
+- Introduzir SSA interna.
+- Adicionar inlining limitado, constant folding e eliminação de checks.
+- Implementar invalidação e deotimização antes de otimizações agressivas.
+- Avaliar escape analysis, scalar replacement e RC elision com testes de alias,
+  destrutor e efeito observável.
 
-### Fase 10 — Persistência e compatibilidade
+### Fase 10 — Persistência e interoperabilidade
 
-- Definir representação relocável/serializável de bytecode e metadados.
-- Implementar cache persistente sem armazenar ponteiros Rust crus.
-- Criar adapter C/FFI com handles opacos e ownership documentado.
-- Só depois estudar shared memory e compatibilidade com extensões.
+- Implementar cache imutável/relocável.
+- Adicionar isolates múltiplos e compartilhamento apenas de metadados seguros.
+- Criar adapter C com handles opacos e ownership documentado.
+- Estudar extensões, SAPIs e shared memory somente com contratos estáveis.
 
-## 5. Critérios de aceitação
+## 5. Contratos de segurança e correção
 
-Cada fase deve ter:
+Cada fase deve provar:
 
-- testes unitários do módulo;
-- testes de integração do pipeline;
-- testes diferenciais contra o PHP de referência;
-- execução com ASan/UBSan/Miri quando aplicável;
-- métricas antes/depois, sem aceitar “mais rápido” sem workload e baseline;
-- documentação do comportamento em caso de erro, OOM, exceção e shutdown.
+- bytecode inválido é rejeitado antes da execução;
+- registradores não inicializados são detectados;
+- handles inválidos não são dereferenciados;
+- OOM falível produz erro de runtime quando a operação permitir recuperação;
+- destrutores não executam duas vezes indevidamente;
+- exceções liberam valores durante unwind;
+- fibers mantêm seus frames e raízes vivos;
+- FFI não expõe ponteiros Rust nem ownership implícito;
+- `unsafe` fica concentrado em allocator, heap, JIT e adapter.
 
-As metas de RSS, throughput e latência do texto original devem ser tratadas
-como hipóteses de pesquisa, não como promessas. A meta não negociável da
-primeira versão é compatibilidade semântica nos casos suportados.
+Ferramentas: testes diferenciais, fuzzing de lexer/parser/bytecode, Miri,
+AddressSanitizer e UndefinedBehaviorSanitizer quando aplicáveis.
 
-## 6. Riscos principais
+## 6. Métricas e critérios de parada
 
-1. **Semântica PHP:** aliases, referências, destrutores e efeitos observáveis
-   tornam otimizações aparentemente locais globais.
-2. **Rust versus FFI:** ponteiros C, callbacks e ownership externo precisam de
-   uma fronteira `unsafe` pequena e auditável.
-3. **GC e reentrada:** destrutores podem criar referências e executar código.
-4. **JIT:** guards, exceções, debug e invalidation custam mais que a geração de
-   código nominal.
-5. **Benchmark prematuro:** workloads artificiais podem escolher allocator ou
-   representação errados.
-6. **Escopo:** VM, memória, extensões e opcache são projetos separados; juntar
-   todos na primeira fase aumenta o risco sem gerar um marco verificável.
+Medir RSS, bytes alocados, número de alocações, custo de RC, pausas de GC,
+tempo de interpretação, tempo de compilação JIT, tamanho do code cache,
+throughput e p99.
+
+As metas de reduzir RAM em 20–40% ou aumentar throughput em 30–100% são
+hipóteses de pesquisa, não critérios iniciais. A primeira meta é compatibilidade
+semântica no subconjunto declarado. Uma otimização só entra quando melhora uma
+métrica em workload reproduzível sem alterar os testes diferenciais.
 
 ## Decisão recomendada
 
-Começar pela Fase 0 e pela Fase 1 em Rust: contrato semântico, representação
-de valores, heap não móvel e ownership explícito. O primeiro marco deve ser um
-interpretador pequeno que execute um subconjunto mensurável do PHP corretamente.
-Depois disso, cada otimização deve provar que reduz uma métrica sem quebrar o
-mesmo conjunto de testes.
+Começar pela Fase 0 e implementar a Fase 1 como um vertical slice executável.
+O próximo marco não é “um memory manager completo”; é executar um programa PHP
+pequeno através de HIR, bytecode e interpretador, usando um `Value` mínimo e um
+`RuntimeContext` isolado. Depois, COW, heap, destrutores e GC entram no mesmo
+pipeline em incrementos testáveis.
+
+Não há benchmark real do PXP ainda. A escolha entre ponteiros diretos,
+índices/handles e allocator externo permanece experimental até que o
+interpretador e a matriz de conformidade produzam dados.
