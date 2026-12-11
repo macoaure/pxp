@@ -5,3 +5,10 @@ edition = "2024"
 
 [lib]
 path = "src/lib.rs"
+
+[dev-dependencies]
+criterion = "0.5"
+
+[[bench]]
+name = "ast"
+harness = false

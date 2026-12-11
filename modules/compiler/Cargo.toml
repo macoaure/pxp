@@ -9,3 +9,10 @@ pxp-syntax = { path = "../syntax" }
 
 [lib]
 path = "src/lib.rs"
+
+[dev-dependencies]
+criterion = "0.5"
+
+[[bench]]
+name = "pipeline"
+harness = false
