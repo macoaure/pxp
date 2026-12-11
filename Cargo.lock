@@ -7,5 +7,20 @@ name = "pxp"
 version = "0.1.0"
 
 [[package]]
+name = "pxp-bytecode"
+version = "0.1.0"
+
+[[package]]
+name = "pxp-compiler"
+version = "0.1.0"
+dependencies = [
+ "pxp-syntax",
+]
+
+[[package]]
 name = "pxp-core"
+version = "0.1.0"
+
+[[package]]
+name = "pxp-syntax"
 version = "0.1.0"

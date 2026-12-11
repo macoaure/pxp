@@ -7,6 +7,11 @@ repository = "https://github.com/macoaure/pxp"
 license = "MIT"
 
 [workspace]
-members = ["modules/core"]
+members = [
+    "modules/bytecode",
+    "modules/compiler",
+    "modules/core",
+    "modules/syntax",
+]
 
 [dependencies]
