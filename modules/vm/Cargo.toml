@@ -5,8 +5,10 @@ edition = "2024"
 description = "Small register bytecode interpreter for pxp"
 license = "MIT"
 
-[workspace]
-
 [dependencies]
 pxp-bytecode = { path = "../bytecode" }
 pxp-core = { path = "../core" }
+
+[dev-dependencies]
+pxp-compiler = { path = "../compiler" }
+pxp-syntax = { path = "../syntax" }

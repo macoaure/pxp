@@ -12,6 +12,7 @@ members = [
     "modules/compiler",
     "modules/core",
     "modules/syntax",
+    "modules/vm",
 ]
 
 [dependencies]

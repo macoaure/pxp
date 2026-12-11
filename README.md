@@ -15,8 +15,9 @@ design is being worked out.
 ## Current status
 
 The repository currently contains small Rust crates for syntax, compilation,
-core values, and register bytecode. Runtime features will be added
-incrementally, and interfaces may change as the project develops.
+core values, register bytecode, and an initial scalar interpreter. Runtime
+features will be added incrementally, and interfaces may change as the project
+develops.
 
 ## Architecture
 
@@ -27,7 +28,8 @@ modules/
 ├── syntax/      AST types, split by syntax subject
 ├── compiler/    HIR, MIR, and lowering passes
 ├── core/        values, tags, ownership, and heap identities
-└── bytecode/    instructions, codec, validation, and disassembly
+├── bytecode/    instructions, codec, validation, and disassembly
+└── vm/          initial register-based interpreter
 
 Each crate keeps `src/lib.rs` as a small composition and re-export file.
 Implementation subjects live in separate files, and behavior tests live under
@@ -52,7 +54,8 @@ modules/*/tests/
 ├── syntax/      AST construction
 ├── compiler/    AST → HIR → MIR lowering
 ├── core/        value layout and ownership behavior
-└── bytecode/    encoding, validation, and disassembly
+├── bytecode/    encoding, validation, and disassembly
+└── vm/          instruction execution and pipeline integration
 ```
 
 Feedback, ideas, and contributions are welcome as the runtime takes shape.

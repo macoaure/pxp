@@ -6,10 +6,12 @@ Foi implementada a primeira fundação modular do PXP, um runtime experimental d
 
 O objetivo desta etapa foi substituir arquivos monolíticos por módulos pequenos, organizados por assunto, com interfaces públicas documentadas e testes separados da implementação.
 
-Commit publicado:
+Commits publicados:
 
 ```text
 abc9297 :art: split runtime modules by subject
+3364761 feat: lower MIR to bytecode
+047b983 feat: add first executable VM
 ```
 
 ## Estrutura implementada
@@ -25,9 +27,12 @@ modules/
 ├── core/
 │   ├── src/ (value, tag, heap_ref, ownership, error, lib)
 │   └── tests/ (value, ownership)
-└── bytecode/
-    ├── src/ (instruction, codec, verify, disassemble, error, lib)
-    └── tests/ (codec, validation, disassembly)
+├── bytecode/
+│   ├── src/ (instruction, codec, verify, disassemble, error, lib)
+│   └── tests/ (codec, validation, disassembly)
+└── vm/
+    ├── src/lib.rs
+    └── tests/ (execution, pipeline)
 ```
 
 Os arquivos `lib.rs` agora funcionam apenas como pontos de composição e reexportação. A implementação principal está distribuída por responsabilidade.
@@ -67,6 +72,10 @@ r1 = const 22
 r2 = add r0, r1
 return r2
 ```
+
+Também foi implementado o lowering `MIR → bytecode`. O compilador rejeita
+registradores fora do limite de oito bits e inteiros fora do formato atual
+`i32`, sem truncamento silencioso.
 
 ## Módulo `core`
 
@@ -117,11 +126,12 @@ Os testes ficam em `modules/*/tests/`, separados dos arquivos de produção.
 | `compiler` | AST para HIR e HIR para MIR |
 | `core` | Layout de `Value`, tags e ownership |
 | `bytecode` | Codec, validação e disassembly |
+| `vm` | Execução escalar e pipeline completo |
 
 Resultado atual:
 
 ```text
-12 testes passaram
+25 testes passaram
 0 testes falharam
 ```
 
@@ -131,13 +141,14 @@ Foram adicionados docblocks Rust para módulos públicos, tipos exportados, vari
 
 ## Workspace
 
-Os quatro crates fazem parte do workspace principal:
+Os cinco crates fazem parte do workspace principal:
 
 ```text
 pxp-bytecode
 pxp-compiler
 pxp-core
 pxp-syntax
+pxp-vm
 ```
 
 O `Cargo.lock` principal é compartilhado pelo workspace e locks duplicados foram removidos.
@@ -154,13 +165,25 @@ git diff --check
 
 Todas as verificações passaram.
 
+## Módulo `vm`
+
+Foi implementado o primeiro interpretador registrador em `pxp-vm`.
+
+Ele suporta `LoadInt`, `AddInt`, `Move` e `Return`. O interpretador cria um
+frame de registradores com `Value`, valida índices, rejeita valores não
+inicializados, detecta overflow da aritmética atual e retorna erros tipados.
+
+O teste vertical executa:
+
+```text
+AST → HIR → MIR → bytecode → decode → VM → Value::Int(42)
+```
+
 ## O que ainda não foi implementado
 
 Esta etapa ainda não implementa:
 
 - parser de PHP e lexer completo;
-- máquina virtual executável;
-- execução de bytecode;
 - heap tipado e reference counting real;
 - arrays e copy-on-write;
 - objetos, closures e cycle collector;
@@ -170,10 +193,12 @@ Esta etapa ainda não implementa:
 
 ## Próxima etapa recomendada
 
-A próxima implementação deve conectar o MIR ao bytecode através de um lowering mínimo e criar um interpretador registrador capaz de executar:
+A próxima implementação deve ampliar os contratos da VM e do bytecode antes de
+introduzir heap ou otimizações:
 
 ```text
-const → add → return
+verifier → VM → resultados e erros semânticos
 ```
 
-Esse será o primeiro vertical slice executável do runtime. Heap, GC e JIT devem continuar separados até que esse fluxo tenha testes de execução próprios.
+Heap, GC e JIT devem continuar separados até que a execução escalar tenha uma
+matriz de semântica PHP definida.
