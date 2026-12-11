@@ -72,7 +72,7 @@ pub fn parse_phpt(input: &str) -> Result<PhptTest, PhptParseError> {
             }
             current = Some(name.to_owned());
             content_start = offset + line_with_ending.len();
-        } else if line_text.starts_with("--") || (current.is_none() && !line_text.is_empty()) {
+        } else if current.is_none() && !line_text.is_empty() {
             return Err(PhptParseError::Malformed { line });
         }
         offset += line_with_ending.len();
@@ -179,7 +179,20 @@ pub fn execute_phpt(input: &str) -> Result<PhptResult, PhptError> {
             status: PhptStatus::Skip("SKIPIF is deferred".to_owned()),
         });
     }
-    for section in ["POST", "INI", "CLEAN"] {
+    for section in [
+        "POST",
+        "POST_RAW",
+        "GET",
+        "COOKIE",
+        "ARGS",
+        "ENV",
+        "CGI",
+        "REQUEST",
+        "INI",
+        "CLEAN",
+        "EXPECTREGEX",
+        "EXPECT_EXTERNAL",
+    ] {
         if test.section(section).is_some() {
             return Ok(PhptResult {
                 name,

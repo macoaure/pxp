@@ -53,8 +53,19 @@ fn rejects_missing_sections() {
 }
 
 #[test]
+fn preserves_boundary_lines_inside_post_raw() {
+    let input = "--TEST--\nmultipart\n--POST_RAW--\n--boundary\nbody\n--boundary--\n--FILE--\ncode\n--EXPECT--\n42\n";
+
+    let test = parse_phpt(input).unwrap();
+    assert_eq!(
+        test.section("POST_RAW"),
+        Some("--boundary\nbody\n--boundary--\n")
+    );
+}
+
+#[test]
 fn classifies_unsupported_sections() {
-    for section in ["EXPECTF", "POST", "INI", "CLEAN"] {
+    for section in ["EXPECTF", "POST", "POST_RAW", "INI", "CLEAN"] {
         let input =
             format!("--TEST--\ntest\n--FILE--\n{FILE}--{section}--\nvalue\n--EXPECT--\n42\n");
         assert!(matches!(
