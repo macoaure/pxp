@@ -40,6 +40,16 @@ fn matches_exact_expect_output() {
 }
 
 #[test]
+fn matches_exact_expect_against_echoed_stdout() {
+    let result = execute_phpt(
+        "--TEST--\necho\n--FILE--\n<?php echo \"Hello World\"; ?>\n--EXPECT--\nHello World\n",
+    )
+    .unwrap();
+
+    assert_eq!(result.status, PhptStatus::Pass);
+}
+
+#[test]
 fn rejects_missing_sections() {
     assert_eq!(
         parse_phpt("--TEST--\nonly test\n"),

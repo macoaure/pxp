@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{ExecuteError, execute_source};
+use super::{ExecuteError, execute_source_with_output};
 
 /// A parsed PHPT file, retaining every section and its content.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -124,7 +124,7 @@ pub fn normalize_php_tags(source: &str) -> &str {
 /// The honest outcome of running a PHPT in the supported subset.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PhptStatus {
-    /// The integer output matched EXPECT exactly.
+    /// The emitted stdout matched EXPECT exactly.
     Pass,
     /// SKIPIF was present and was not evaluated.
     Skip(String),
@@ -260,13 +260,21 @@ pub fn execute_phpt(input: &str) -> Result<PhptResult, PhptError> {
         });
     }
 
-    let value = execute_source(normalize_php_tags(test.section("FILE").unwrap_or_default()))
-        .map_err(PhptError::Execute)?;
-    let actual = value
-        .as_int()
-        .map(|integer| format!("{integer}\n"))
-        .ok_or(PhptError::NonIntegerOutput)?;
-    let expected = test.section("EXPECT").unwrap_or_default().to_owned();
+    let execution =
+        execute_source_with_output(normalize_php_tags(test.section("FILE").unwrap_or_default()))
+            .map_err(PhptError::Execute)?;
+    let actual = if execution.output.has_output() {
+        execution.output.as_str().to_owned()
+    } else {
+        execution
+            .value
+            .as_int()
+            .map(|integer| integer.to_string())
+            .ok_or(PhptError::NonIntegerOutput)?
+    };
+    let expected = test.section("EXPECT").unwrap_or_default();
+    let expected = expected.strip_suffix('\n').unwrap_or(expected);
+    let expected = expected.strip_suffix('\r').unwrap_or(expected).to_owned();
     let status = if actual == expected {
         PhptStatus::Pass
     } else {

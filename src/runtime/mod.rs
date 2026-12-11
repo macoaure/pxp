@@ -15,12 +15,50 @@ use pxp_core::Value;
 use pxp_syntax::{ParseProgramError, parse_program};
 use pxp_vm::VmError;
 
+/// Captures stdout emitted during source execution.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct OutputBuffer {
+    contents: String,
+    wrote: bool,
+}
+
+impl OutputBuffer {
+    /// Appends text to stdout in execution order.
+    pub fn append(&mut self, output: &str) {
+        self.contents.push_str(output);
+        self.wrote = true;
+    }
+
+    /// Returns the complete emitted stdout.
+    pub fn as_str(&self) -> &str {
+        &self.contents
+    }
+
+    /// Returns whether execution emitted at least one output statement.
+    pub fn has_output(&self) -> bool {
+        self.wrote
+    }
+
+    /// Returns the complete emitted stdout and releases the buffer.
+    pub fn into_string(self) -> String {
+        self.contents
+    }
+}
+
+/// The value returned by source execution and the stdout it emitted.
+pub struct ExecutionResult {
+    /// The value returned by the `main` function, or null for output-only source.
+    pub value: Value,
+    /// Text written by top-level `echo` statements.
+    pub output: OutputBuffer,
+}
+
 /// Errors produced while compiling and executing a source program.
 #[derive(Debug)]
 pub enum ExecuteError {
     /// The source could not be parsed.
     Parse(ParseProgramError),
-    /// The source does not define a function named `main`.
+    /// The source does not define a function named `main` when it contains functions.
     MissingMain,
     /// The source defines more than one function named `main`.
     DuplicateMain,
@@ -30,6 +68,8 @@ pub enum ExecuteError {
     Verification(VerifyError),
     /// The verified bytecode failed during VM execution.
     Vm(VmError),
+    /// A top-level echo used an expression outside the supported string subset.
+    UnsupportedEcho,
 }
 
 impl fmt::Display for ExecuteError {
@@ -41,6 +81,9 @@ impl fmt::Display for ExecuteError {
             Self::Compilation(error) => write!(formatter, "compilation error: {error}"),
             Self::Verification(error) => write!(formatter, "verification error: {error:?}"),
             Self::Vm(error) => write!(formatter, "VM error: {error}"),
+            Self::UnsupportedEcho => {
+                formatter.write_str("only string expressions are supported by echo")
+            }
         }
     }
 }
@@ -51,20 +94,48 @@ impl std::error::Error for ExecuteError {
             Self::Parse(error) => Some(error),
             Self::Compilation(error) => Some(error),
             Self::Vm(error) => Some(error),
-            Self::MissingMain | Self::DuplicateMain | Self::Verification(_) => None,
+            Self::MissingMain
+            | Self::DuplicateMain
+            | Self::Verification(_)
+            | Self::UnsupportedEcho => None,
         }
     }
 }
 
 /// Compiles and executes the single supported source-level entry point.
 pub fn execute_source(source: &str) -> Result<Value, ExecuteError> {
+    Ok(execute_source_with_output(source)?.value)
+}
+
+/// Compiles and executes source, returning both its value and emitted stdout.
+pub fn execute_source_with_output(source: &str) -> Result<ExecutionResult, ExecuteError> {
     let program = parse_program(source).map_err(ExecuteError::Parse)?;
+    let mut output = OutputBuffer::default();
+    for statement in &program.statements {
+        match statement {
+            pxp_syntax::Statement::Echo(pxp_syntax::Expression::String(value)) => {
+                output.append(value);
+            }
+            pxp_syntax::Statement::Echo(_) => return Err(ExecuteError::UnsupportedEcho),
+            pxp_syntax::Statement::Return(_) => unreachable!("top-level return is not parsed"),
+        }
+    }
+
     let mut main = program
         .functions
         .iter()
         .filter(|function| function.name == "main");
     let function = match (main.next(), main.next()) {
-        (None, _) => return Err(ExecuteError::MissingMain),
+        (None, None) if !program.functions.is_empty() || program.statements.is_empty() => {
+            return Err(ExecuteError::MissingMain);
+        }
+        (None, None) => {
+            return Ok(ExecutionResult {
+                value: Value::null(),
+                output,
+            });
+        }
+        (None, Some(_)) => unreachable!("the second main cannot exist without the first"),
         (Some(_), Some(_)) => return Err(ExecuteError::DuplicateMain),
         (Some(function), None) => function,
     };
@@ -83,5 +154,6 @@ pub fn execute_source(source: &str) -> Result<Value, ExecuteError> {
     })?;
     let words = lower_to_bytecode(function).map_err(ExecuteError::Compilation)?;
     let bytecode = verify(&words, register_count).map_err(ExecuteError::Verification)?;
-    pxp_vm::execute(&bytecode).map_err(ExecuteError::Vm)
+    let value = pxp_vm::execute(&bytecode).map_err(ExecuteError::Vm)?;
+    Ok(ExecutionResult { value, output })
 }
