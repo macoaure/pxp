@@ -63,6 +63,29 @@ prints `42`. This slice supports only integer literals, addition, and returning
 an expression from `main`; PHP tags, variables, control flow, and other
 language features are not supported.
 
+### PHPT tests
+
+PXP has a minimal PHPT foundation. `--TEST--`, `--FILE--`, and exact `--EXPECT--`
+tests containing the supported integer-returning `main` are reported as `PASS` or
+`FAIL`. PHP wrapper tags are accepted in `--FILE--`. `--SKIPIF--` is reported as
+`SKIP`; `--EXPECTF--`, `--POST--`, `--INI--`, and `--CLEAN--` are reported as
+`UNSUPPORTED`. Malformed files and source errors exit non-zero.
+
+Run one test with:
+
+```sh
+cargo run -- --phpt tests/basic/004.phpt
+```
+
+If a copied `tests/basic` suite is present, discover and classify it with:
+
+```sh
+find tests/basic -name '*.phpt' -exec cargo run -- --phpt {} \;
+```
+
+This command classifies tests individually; it does not claim full PHP test-suite
+compatibility.
+
 Tests are organized by seam rather than colocated with implementation:
 
 ```text
