@@ -1,0 +1,3 @@
+expression = { addition }
+addition = { primary ~ ("+" ~ primary)* }
+primary = { integer | "(" ~ expression ~ ")" }

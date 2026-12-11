@@ -1,0 +1,6 @@
+WHITESPACE = _{ " " | "\t" | NEWLINE | COMMENT }
+NEWLINE = _{ "\r\n" | "\n" | "\r" }
+COMMENT = _{
+    "//" ~ (!NEWLINE ~ ANY)* ~ NEWLINE?
+  | "/*" ~ (!"*/" ~ ANY)* ~ "*/"
+}
