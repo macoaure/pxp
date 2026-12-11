@@ -36,6 +36,19 @@ As validações redundantes de registradores foram removidas da execução: o
 `register_count` verificado é retido em `VerifiedBytecode` e usado para criar o
 frame, portanto a API não permite que os contratos divirjam.
 
+Uma nova medição no mesmo commit, com 20 amostras por caso, registrou:
+
+| Caso | 4 | 256 | 4096 |
+|---|---:|---:|---:|
+| `add_int` | 18,9 ns | 786 ns | 12,6 µs |
+| `move` | 17,7 ns | 482 ns | 7,4 µs |
+| `load_int` | 18,1 ns | 344 ns | 5,1 µs |
+
+Esses números são um novo baseline da implementação otimizada. Eles sugerem
+ganho no caminho `add_int`, mas não constituem uma comparação estatística
+definitiva com o baseline anterior, pois o ambiente WSL2 apresentou variação
+entre execuções.
+
 ## Conclusão
 
 O resultado atual deve ser tratado como baseline de investigação, não como
