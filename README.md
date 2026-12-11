@@ -1,8 +1,10 @@
 <p align="center">
-  <img src=".github/assets/img/logo.svg?v=2" alt="pxp logo" width="320">
+  <img src=".github/assets/img/logo.svg?v=2" alt="pxp logo" width="160">
 </p>
 
-# pxp
+<h1 align="center">pxp</h1>
+
+> ⚠️ **WARNING:** pxp is under development and is not an official replacement for PHP.
 
 An experimental PHP runtime written in Rust, with a personal take on how PHP
 could be executed.
