@@ -4,7 +4,7 @@ pub mod phpt;
 
 pub use phpt::{
     PhptError, PhptFileResult, PhptGroupReport, PhptParseError, PhptResult, PhptStatus, PhptTest,
-    execute_phpt, execute_phpt_files, normalize_php_tags, parse_phpt,
+    execute_phpt, execute_phpt_file, execute_phpt_files, normalize_php_tags, parse_phpt,
 };
 
 use std::fmt;

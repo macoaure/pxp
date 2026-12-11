@@ -88,6 +88,11 @@ Each file is printed with its status and elapsed time. The final line reports
 `PASS`, `SKIP`, `UNSUPPORTED`, `FAIL`, `ERROR`, and total elapsed time. A group
 returns non-zero when at least one test fails or cannot be executed.
 
+The report is incremental and scroll-friendly: results are emitted as each file
+finishes, without clearing the terminal or using an alternate screen. When
+stdout is a TTY, statuses use colors; output is plain when redirected. The
+layout adapts to `COLUMNS`, terminal size, or an 80-column fallback.
+
 The public `execute_phpt_files` API provides the same grouped execution behavior
 to Rust callers.
 

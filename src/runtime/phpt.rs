@@ -285,7 +285,8 @@ pub fn execute_phpt_files(paths: &[PathBuf]) -> PhptGroupReport {
     }
 }
 
-fn execute_phpt_file(path: &Path) -> PhptFileResult {
+/// Reads and executes one PHPT file.
+pub fn execute_phpt_file(path: &Path) -> PhptFileResult {
     let started = Instant::now();
     let result = std::fs::read_to_string(path)
         .map_err(|error| PhptError::Io {
