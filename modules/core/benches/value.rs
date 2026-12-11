@@ -15,6 +15,9 @@ fn value_tag(c: &mut Criterion) {
     c.bench_function("value_tag_inspection", |b| {
         b.iter(|| black_box(black_box(Value::int(42)).tag() == Tag::Int))
     });
+    c.bench_function("value_int_read", |b| {
+        b.iter(|| black_box(black_box(Value::int(42)).as_int()))
+    });
 }
 
 fn value_ownership(c: &mut Criterion) {

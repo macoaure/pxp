@@ -15,3 +15,9 @@ fn scalar_tags_and_payloads_round_trip() {
     assert_eq!(Value::float(1.5).as_float(), Some(1.5));
     assert_eq!(Value::heap(HeapRef::new(1, 2)).tag(), Tag::Heap);
 }
+
+#[test]
+fn integer_read_rejects_other_value_kinds() {
+    assert_eq!(Value::bool(true).as_int(), None);
+    assert_eq!(Value::invalid().as_int(), None);
+}
