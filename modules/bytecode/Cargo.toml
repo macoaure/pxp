@@ -1,0 +1,8 @@
+[package]
+name = "pxp-bytecode"
+version = "0.1.0"
+edition = "2024"
+description = "Minimal register bytecode for pxp"
+license = "MIT"
+
+[dependencies]
