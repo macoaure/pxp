@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/pxp-logo.svg" alt="pxp logo" width="320">
+</p>
+
 # pxp
 
 An experimental PHP runtime written in Rust, with a personal take on how PHP
