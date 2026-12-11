@@ -19,5 +19,5 @@ require initialized sources and initialize their destinations; `Return`
 requires an initialized source. Empty programs and programs without `Return`
 are rejected. Decode errors and invalid-register errors are preserved.
 
-This crate is intentionally not part of the root Cargo workspace yet. Run its
-checks with `cargo test --manifest-path modules/bytecode/Cargo.toml`.
+This crate is part of the root Cargo workspace. Run its checks with
+`cargo test -p pxp-bytecode`.

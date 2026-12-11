@@ -6,12 +6,15 @@ Foi implementada a primeira fundação modular do PXP, um runtime experimental d
 
 O objetivo desta etapa foi substituir arquivos monolíticos por módulos pequenos, organizados por assunto, com interfaces públicas documentadas e testes separados da implementação.
 
-Commits publicados:
+Commits publicados nesta linha de implementação:
 
 ```text
 abc9297 :art: split runtime modules by subject
 3364761 feat: lower MIR to bytecode
 047b983 feat: add first executable VM
+4cb79b2 :chart_with_upwards_trend: add reproducible benchmark suite
+d16772a :white_check_mark: complete bytecode verifier contract
+e09d1a3 :sparkles: feat(vm): execute verified bytecode
 ```
 
 ## Estrutura implementada
@@ -128,12 +131,18 @@ Os testes ficam em `modules/*/tests/`, separados dos arquivos de produção.
 | `bytecode` | Codec, validação e disassembly |
 | `vm` | Execução escalar e pipeline completo |
 
-Resultado atual:
+Resultado validado nesta etapa:
 
 ```text
-25 testes passaram
+31 testes passaram
 0 testes falharam
 ```
+
+Após a conclusão do verificador e da integração com a VM, a execução estrutural
+passou a ser validada antes do runtime. O verificador agora rejeita leituras de
+registradores não inicializados, programas sem retorno e instruções após
+`Return`, e a VM recebe somente `VerifiedBytecode`. Os testes da etapa atual
+devem ser confirmados pelo `cargo test --workspace --locked` antes do merge.
 
 ## Documentação de código
 
@@ -176,7 +185,7 @@ inicializados, detecta overflow da aritmética atual e retorna erros tipados.
 O teste vertical executa:
 
 ```text
-AST → HIR → MIR → bytecode → decode → VM → Value::Int(42)
+AST → HIR → MIR → bytecode → verify → VM → Value::Int(42)
 ```
 
 ## O que ainda não foi implementado
@@ -193,11 +202,12 @@ Esta etapa ainda não implementa:
 
 ## Próxima etapa recomendada
 
-A próxima implementação deve ampliar os contratos da VM e do bytecode antes de
-introduzir heap ou otimizações:
+A próxima implementação deve medir a execução do slice verificado e fechar as
+lacunas semânticas do subconjunto escalar antes de introduzir heap ou
+otimizações:
 
 ```text
-verifier → VM → resultados e erros semânticos
+benchmarks reproduzíveis → overflow/inteiros → MIR → bytecode → VM
 ```
 
 Heap, GC e JIT devem continuar separados até que a execução escalar tenha uma
