@@ -59,17 +59,18 @@ pxp path/to/program.pxp
 ```
 
 For example, a supported file is `function main() { return 20 + 22; }`, which
-prints `42`. This slice supports only integer literals, addition, and returning
-an expression from `main`; PHP tags, variables, control flow, and other
-language features are not supported.
+prints `42`. The current executable slice also supports top-level string
+`echo` statements. Variables, control flow, and other language features are
+not supported.
 
 ### PHPT tests
 
-PXP has a minimal PHPT foundation. `--TEST--`, `--FILE--`, and exact `--EXPECT--`
-tests containing the supported integer-returning `main` are reported as `PASS` or
-`FAIL`. PHP wrapper tags are accepted in `--FILE--`. `--SKIPIF--` is reported as
-`SKIP`; `--EXPECTF--`, `--POST--`, `--INI--`, and `--CLEAN--` are reported as
-`UNSUPPORTED`. Malformed files and source errors exit non-zero.
+PXP has a minimal PHPT foundation. `--TEST--`, `--FILE--`, and exact
+`--EXPECT--` tests containing integer-returning `main` or top-level string
+`echo` are reported as `PASS` or `FAIL`. PHP wrapper tags are accepted in
+`--FILE--`. `--SKIPIF--` is reported as `SKIP`; `--EXPECTF--`, `--POST--`,
+`--INI--`, and `--CLEAN--` are reported as `UNSUPPORTED`. Malformed files
+and source errors exit non-zero.
 
 Run one test with:
 
@@ -95,6 +96,9 @@ layout adapts to `COLUMNS`, terminal size, or an 80-column fallback.
 
 The public `execute_phpt_files` API provides the same grouped execution behavior
 to Rust callers.
+
+The source API `execute_source_with_output` returns both the runtime value and
+an `OutputBuffer` containing emitted stdout.
 
 Tests are organized by seam rather than colocated with implementation:
 
