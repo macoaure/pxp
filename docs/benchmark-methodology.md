@@ -81,6 +81,22 @@ separate benchmark for compile-only, execute-only, and end-to-end
 `AST → HIR → MIR → bytecode → VM` work so a faster stage cannot hide a slower
 one.
 
+The VM benchmark is execute-only: each `VerifiedBytecode` workload is encoded
+and verified once before `b.iter`; each iteration calls `execute` on that
+prebuilt bytecode. The current VM API creates and initializes its register
+frame inside `execute`, so frame setup cannot be measured separately without a
+production API change. The benchmark therefore separates instruction costs
+with these workloads:
+
+| Criterion filter | Shape | Registers | Instruction count |
+|---|---|---:|---:|
+| `execute/add_int/{N}` | Two loads, `N - 3` additions, return | 2 | 4, 256, 4096 |
+| `execute/move/{N}` | Two loads, `N - 3` moves, return | 2 | 4, 256, 4096 |
+| `execute/load_int/{N}` | Two loads, `N - 3` loads, return | 2 | 4, 256, 4096 |
+
+`move` and `load_int` provide dispatch-oriented controls for the `add_int`
+path; they are not frame-setup-only measurements.
+
 ## Commands
 
 Run the correctness gate before collecting numbers:
@@ -110,7 +126,7 @@ cargo bench -p pxp-vm --bench vm -- --save-baseline candidate
 Run only one dataset or stage by its Criterion filter, for example:
 
 ```sh
-cargo bench --workspace --bench runtime -- 'execute/M' --save-baseline candidate
+cargo bench -p pxp-vm --bench vm -- 'execute/add_int/256' --save-baseline candidate
 ```
 
 Criterion output and its `target/criterion/` directory are the primary source
@@ -124,7 +140,7 @@ by `cargo bench --no-run`):
 ```sh
 cargo bench --workspace --bench runtime --no-run
 perf stat -r 10 -d -- \
-  target/release/deps/runtime-<hash> 'execute/M'
+  target/release/deps/vm-<hash> 'execute/add_int/256'
 ```
 
 If the benchmark binary does not accept the filter/options shown above, use
