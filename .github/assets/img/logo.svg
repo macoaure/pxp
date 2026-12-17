@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="pxp">
   <style>
-    text { fill: #000; font-family: "Ubuntu Mono", monospace; font-size: 68px; font-weight: 700; }
+    text { fill: #000; font-family: "Ubuntu Mono", monospace; font-size: 68px; font-style: italic; font-weight: 700; }
     @media (prefers-color-scheme: dark) { text { fill: #fff; } }
   </style>
   <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central">pxp</text>
