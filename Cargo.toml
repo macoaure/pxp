@@ -10,6 +10,16 @@ path = "engine/lib.rs"
 name = "pxp"
 path = "cli/main.rs"
 
+[[test]]
+name = "syntax_tree"
+path = "tests/syntax_tree.rs"
+harness = false
+
+[[test]]
+name = "runtime_expression"
+path = "tests/runtime_expression.rs"
+harness = false
+
 [dependencies]
 pest = "2"
 pest_derive = "2"

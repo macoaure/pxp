@@ -1,0 +1,5 @@
+## 8. Cache, persistence and FFI
+
+Design relocatable bytecode and metadata early; implement persistent caches after the interpreter is correct. Do not serialize raw pointers or live heap values. Cache keys include source content, language semantics version, format/build versions, relevant options and dependencies. Validate cached artifacts, use bounded storage and atomic publication; native code caches additionally require target CPU/ABI compatibility and trust controls. Initially share immutable metadata, not a cross-process mutable PHP heap.
+
+Define versioned C-compatible types using repr(C) where appropriate; do not expose Rust enums, Vec or Rust references directly. Document owned versus borrowed handles, isolate/thread affinity, callbacks, native finalizers, root registration, error propagation and panic containment. Define extension capability and resource accounting. A separate Zend compatibility project requires explicit source/ABI audits and adapter/shim design; it is not a deliverable of the minimal native FFI.

@@ -32,7 +32,7 @@ language-definitions/
 .github/
 ├── workflows/rust-check.yml
 └── assets/img/logo.svg
-engine/language/syntax/pxp.pest
+engine/language/syntax/grammar/pxp.pest
 ```
 
 GitHub Actions workflows use `.github/workflows/` (plural).
@@ -47,7 +47,7 @@ GitHub Actions workflows use `.github/workflows/` (plural).
 
 Use `rsspec` for Pest-like named specs with nested `describe`, `context`, and `it` blocks. Configure its integration-test target with `harness = false` when adding the first spec file.
 
-The PXP runner and interpreter are not implemented yet; `cargo run` does not execute PHP or PXP source at this stage.
+`pxp --eval` executes numeric expressions and `pxp --run <file>` executes the documented Phase 1 scalar statement subset. Neither entry point implies general PHP compatibility.
 
 ## Coding Style & Naming Conventions
 
@@ -63,4 +63,4 @@ Follow `:gitmoji: type(scope): subject`, e.g. `:memo: docs: define PHP compatibi
 
 ## Architecture Status
 
-PXP aims to extend PHP while preserving behavior. The supported PHP versions and syntax boundary are undecided; docs must distinguish goals, drafts, and implemented behavior.
+PXP aims to extend PHP while preserving behavior. PHP 8.5 is the syntax reference for the first executable subset; a full compatibility boundary remains undecided. Docs must distinguish goals, drafts, and implemented behavior.

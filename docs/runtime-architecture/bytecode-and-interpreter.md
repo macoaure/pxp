@@ -1,0 +1,7 @@
+## 5. Bytecode, interpreter and compiler
+
+Define HIR with explicit PHP operations, evaluation order, lvalues, exception edges and ownership effects. Lower to a register/slot VM with typed operand roles, constant pools, branch targets, exception tables and source maps. Start with a simple decoded instruction format; keep serialization independent. Compare compact 32-bit words plus extension words versus wider fixed records and decoded execution. Measure code size, data-cache behavior, decode cost and dispatch branch misses; VM instruction records are data, while native handler code uses the instruction cache.
+
+Build a bytecode verifier before loading untrusted/cached bytecode: bounds, instruction boundaries, jump destinations, operand classes, initialized register dataflow, call and exception structure, sizes, overflow and resource limits. Fuzz the decoder/verifier. Version the format; reject malformed or incompatible artifacts. The first interpreter uses an exhaustive Rust match and contiguous frame storage. Profile dispatch before experimenting with generated handlers, tail-call dispatch or superinstructions; do not assume portable guaranteed tail calls or C computed goto in Rust.
+
+Calls, includes/eval, class and function lookup, errors, PHP coercion, magic methods, finally blocks, exceptions and shutdown must use one observable execution model. The initial subset is deliberately smaller; unsupported operations must be reported, never silently approximated.

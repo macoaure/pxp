@@ -1,0 +1,15 @@
+digits = _{ ASCII_DIGIT ~ ("_"? ~ ASCII_DIGIT)* }
+exponent = _{ ^"e" ~ ("+" | "-")? ~ digits }
+number = @{ ^"0x" ~ ASCII_HEX_DIGIT ~ ("_"? ~ ASCII_HEX_DIGIT)*
+    | ^"0b" ~ ASCII_BIN_DIGIT ~ ("_"? ~ ASCII_BIN_DIGIT)*
+    | ^"0o" ~ ASCII_OCT_DIGIT ~ ("_"? ~ ASCII_OCT_DIGIT)*
+    | digits ~ ("." ~ digits?)? ~ exponent?
+    | "." ~ digits ~ exponent?
+}
+string = @{ "\"" ~ ("\\" ~ ANY | !"\"" ~ ANY)* ~ "\""
+    | "'" ~ ("\\" ~ ANY | !"'" ~ ANY)* ~ "'"
+}
+boolean = { true_keyword | false_keyword }
+null = { ^"null" ~ !(ASCII_ALPHANUMERIC | "_") }
+true_keyword = { ^"true" ~ !(ASCII_ALPHANUMERIC | "_") }
+false_keyword = { ^"false" ~ !(ASCII_ALPHANUMERIC | "_") }

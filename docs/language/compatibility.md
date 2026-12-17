@@ -8,12 +8,12 @@ code.
 
 ## Initial execution approach
 
-The initial execution stage will use the PHP command-line runtime as the
-compatibility baseline. PXP's own syntax and interpreter will be developed
-alongside that baseline so PXP can eventually run both PHP and PXP code.
-
-Neither the PXP runner nor its interpreter is implemented yet. Until then,
-PHP examples can be run with `php` directly.
+PHP 8.5 is the syntax reference for the first executable slice. PXP can execute
+its documented scalar statement subset with `pxp --run <file>`; numeric
+expressions remain available through `pxp --eval '<expression>'`. The first
+slice is an independent Rust interpreter prototype and does not claim general
+PHP 8.5 compatibility. Use PHP CLI to run PHP programs that require features
+outside the documented subset.
 
 How PHP and PXP constructs will be combined in a project or source file remains
 to be defined.

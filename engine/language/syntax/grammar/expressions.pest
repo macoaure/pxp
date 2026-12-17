@@ -1,0 +1,23 @@
+expression = { assignment }
+assignment = { logical_or ~ ("=" ~ assignment)? }
+logical_or = { logical_and ~ (or_operator ~ logical_and)* }
+logical_and = { equality ~ (and_operator ~ equality)* }
+equality = { comparison ~ (equality_operator ~ comparison)* }
+comparison = { concat ~ (comparison_operator ~ concat)* }
+concat = { term ~ (concat_operator ~ term)* }
+term = { factor ~ (add_operator ~ factor)* }
+factor = { unary ~ (multiply_operator ~ unary)* }
+unary = { unary_operator* ~ primary }
+primary = { call | boolean | null | number | string | variable | name | "(" ~ expression ~ ")" }
+call = { name ~ "(" ~ argument_list? ~ ")" }
+argument_list = { expression ~ ("," ~ expression)* ~ ","? }
+name = @{ "\\"? ~ identifier ~ ("\\" ~ identifier)* }
+
+or_operator = { "||" }
+and_operator = { "&&" }
+equality_operator = { "===" | "!==" | "==" | "!=" }
+comparison_operator = { "<=" | ">=" | "<" | ">" }
+add_operator = { "+" | "-" }
+concat_operator = { "." }
+multiply_operator = { "*" | "/" | "%" }
+unary_operator = { "!" | "+" | "-" }

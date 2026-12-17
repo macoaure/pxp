@@ -1,9 +1,14 @@
-# PHP and PXP syntax
+# PHP-style syntax subset
 
-PXP extends PHP syntax. Existing valid PHP source must remain valid, and PXP
-will add its own language constructs.
+PXP uses PHP 8.5 as a syntax reference for its first executable slice. The
+grammar in [`pxp.pest`](../../engine/language/syntax/grammar/pxp.pest) and its
+included grammar files accept a bounded subset: scalar expressions, variables,
+assignment, `echo`, braced `if`/`elseif`/`else`, `while`, `for`, `break`, and
+`continue`. The parser is not a complete PHP grammar, and the implementation
+does not claim PHP 8.5 compatibility.
 
-The current [`pxp.pest`](../../engine/language/syntax/pxp.pest) grammar is only a
-small draft for PXP constructs. It is not a complete PHP grammar or a working
-PHP compatibility layer. The parser must support PHP syntax as well as PXP
-additions before it can define accepted PXP source.
+The current executable subset and its behavioral decisions are recorded in
+[semantics](semantics.md). Unsupported constructs fail during parsing or
+execution; they are not silently ignored. Arrays and `foreach`, `switch`,
+functions, `include`/`require`, namespaces, and PHP alternative control-flow
+syntax are outside the first slice.

@@ -1,0 +1,8 @@
+// PHP source roots for the runtime's current syntax subset.
+WHITESPACE = _{ " " | "\t" | "\r" | "\n" }
+COMMENT = _{ line_comment | block_comment }
+
+program = { SOI ~ php_open? ~ statement* ~ php_close? ~ EOI }
+expression_input = { SOI ~ php_open? ~ expression ~ php_close? ~ EOI }
+php_open = _{ "<?php" }
+php_close = _{ "?>" }
