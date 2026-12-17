@@ -25,7 +25,8 @@ be defined.
 
 ## Project structure
 
-- `app/` — Rust implementation, organized by language responsibility
+- `engine/` — PXP library and language implementation
+- `cli/` — `pxp` command-line executable
 - `docs/language/` — PHP compatibility, PXP syntax, modules, and semantics
 - `examples/` — PHP source examples for the compatibility baseline
 - `tests/language/` — future PHP compatibility and PXP language tests

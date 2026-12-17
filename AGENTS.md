@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-Rust code lives under `app/`; Cargo intentionally avoids `src/`. Organize by domain and nest focused subdomains. Follow `CONTRIBUTING.md` dependency rules. Docs, examples, fixtures, and GitHub files live in `docs/language/`, `examples/`, `tests/language/{valid,invalid}/`, and `.github/`.
+The Rust library lives under `engine/` and the executable under `cli/`; Cargo intentionally avoids `src/`. Prefer concise, conventional folder names (`cli`, not `command_line`; `source`, not `source_code`), then nest focused subdomains. Follow `CONTRIBUTING.md` dependency rules. Docs, examples, fixtures, and GitHub files live in `docs/language/`, `examples/`, `tests/language/{valid,invalid}/`, and `.github/`.
 
 ## Rust File Responsibilities
 
@@ -11,7 +11,7 @@ Every Rust file **MUST** be minimal and own one responsibility. Separate parsing
 For example, nest checking under types and resolution under imports:
 
 ```text
-app/language/
+engine/language/
 ├── types/
 │   ├── checking/
 │   │   ├── expressions.rs
@@ -32,7 +32,7 @@ language-definitions/
 .github/
 ├── workflows/rust-check.yml
 └── assets/img/logo.svg
-app/language/syntax/pxp.pest
+engine/language/syntax/pxp.pest
 ```
 
 GitHub Actions workflows use `.github/workflows/` (plural).

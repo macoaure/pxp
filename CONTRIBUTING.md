@@ -14,7 +14,7 @@ engine that reads and applies those definitions.
 
 ## Module boundaries
 
-- Give each project capability its own namespace, such as `command_line`,
+- Give each project capability its own namespace, such as `cli`,
   `diagnostics`, and `language`.
 - Treat grouping modules such as `language` as namespaces only. Put behavior in
   focused child modules such as `syntax`, `modules`, `names`, `types`, and
