@@ -4,11 +4,11 @@ version = "0.1.0"
 edition = "2021"
 
 [lib]
-path = "app/lib.rs"
+path = "engine/lib.rs"
 
 [[bin]]
 name = "pxp"
-path = "app/main.rs"
+path = "cli/main.rs"
 
 [dependencies]
 pest = "2"

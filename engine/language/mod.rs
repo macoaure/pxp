@@ -3,6 +3,6 @@
 pub mod execution;
 pub mod modules;
 pub mod names;
-pub mod source_code;
+pub mod source;
 pub mod syntax;
 pub mod types;
