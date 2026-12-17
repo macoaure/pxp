@@ -1,0 +1,99 @@
+name: Rust CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Format and lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up stable Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          components: clippy, rustfmt
+          cache-shared-key: rust-ci
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+  test:
+    name: Test and coverage
+    needs: lint
+    runs-on: ubuntu-latest
+    outputs:
+      coverage: ${{ steps.coverage.outputs.percent }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up stable Rust with coverage tools
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          components: llvm-tools-preview
+          cache-shared-key: rust-ci
+
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@cargo-llvm-cov
+
+      - name: Run tests and generate coverage
+        run: cargo llvm-cov --all-targets --locked --lcov --output-path lcov.info
+
+      - name: Calculate line coverage
+        id: coverage
+        run: echo "percent=$(python3 .github/scripts/badges.py coverage lcov.info)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: rust-coverage
+          path: lcov.info
+          if-no-files-found: error
+
+  badges:
+    name: Update static badges
+    needs: [lint, test]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Generate badges from workflow results
+        env:
+          LINT_RESULT: ${{ needs.lint.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+          COVERAGE: ${{ needs.test.outputs.coverage }}
+        run: >-
+          python3 .github/scripts/badges.py generate
+          --output .github/assets/img/badges
+          --lint "$LINT_RESULT"
+          --test "$TEST_RESULT"
+          --coverage "$COVERAGE"
+
+      - name: Commit updated badges
+        run: |
+          git add .github/assets/img/badges
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m ":bento: chore(ci): update status badges" -m "Refresh committed badge assets from the latest main branch checks and coverage report."
+          git push

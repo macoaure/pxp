@@ -4,6 +4,15 @@
 
 <p align="center">An opinionated extension of PHP, built in Rust.</p>
 
+<p align="center">
+  <a href="https://github.com/macoaure/pxp/actions/workflows/rust.yml">
+    <img src=".github/assets/img/badges/workflow.svg" alt="CI workflow status">
+  </a>
+  <a href="https://github.com/macoaure/pxp/actions/workflows/rust.yml">
+    <img src=".github/assets/img/badges/coverage.svg" alt="Test line coverage">
+  </a>
+</p>
+
 ## About PXP
 
 PXP will interpret its own language features and run existing PHP code, keeping
@@ -31,5 +40,6 @@ be defined.
 - `examples/` — PHP source examples for the compatibility baseline
 - `tests/language/` — future PHP compatibility and PXP language tests
 - `.github/assets/img/logo.svg` — project logo
-- `.github/workflow/` — GitHub workflow files
+- `.github/assets/img/badges/` — CI status and test coverage badges
+- `.github/workflows/` — GitHub Actions workflows
 
