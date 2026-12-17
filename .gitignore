@@ -1,0 +1,8 @@
+# Cargo build output
+/target/
+
+# rustc backup files
+**/*.rs.bk
+
+# Windows debug symbols
+*.pdb
