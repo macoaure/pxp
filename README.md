@@ -16,6 +16,11 @@ implementation takes shape.
 
 ## Project structure
 
+- `app/` — Rust implementation, organized by language responsibility
+- `app/language/syntax/pxp.pest` — draft declarative source for PXP syntax rules
+- `docs/language/` — PXP syntax, module rules, and semantics
+- `examples/` — example PXP programs
+- `tests/language/` — valid and invalid PXP program cases
 - `.github/assets/img/logo.svg` — project logo
 - `.github/workflow/` — GitHub workflow files
 

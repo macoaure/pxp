@@ -1,0 +1,57 @@
+// Draft syntax: this file is the source of truth for PXP's grammar.
+
+WHITESPACE = _{ " " | "\t" | NEWLINE }
+COMMENT = _{ "//" ~ (!NEWLINE ~ ANY)* }
+
+program = { SOI ~ module_declaration? ~ declaration* ~ EOI }
+
+module_declaration = { module_keyword ~ qualified_name ~ ";" }
+import_declaration = { import_keyword ~ qualified_name ~ (as_keyword ~ identifier)? ~ ";" }
+declaration = { import_declaration | function_declaration }
+function_declaration = { visibility? ~ fn_keyword ~ identifier ~ "(" ~ parameter_list? ~ ")" ~ return_type? ~ block }
+visibility = { pub_keyword }
+parameter_list = { parameter ~ ("," ~ parameter)* ~ ","? }
+parameter = { identifier ~ ":" ~ qualified_name }
+return_type = { "->" ~ qualified_name }
+
+block = { "{" ~ statement* ~ expression? ~ "}" }
+statement = { let_declaration | expression_statement }
+let_declaration = { let_keyword ~ identifier ~ type_annotation? ~ "=" ~ expression ~ ";" }
+type_annotation = { ":" ~ qualified_name }
+expression_statement = { expression ~ ";" }
+
+expression = { logical_or }
+logical_or = { logical_and ~ (or_operator ~ logical_and)* }
+logical_and = { equality ~ (and_operator ~ equality)* }
+equality = { comparison ~ (equality_operator ~ comparison)* }
+comparison = { term ~ (comparison_operator ~ term)* }
+term = { factor ~ (add_operator ~ factor)* }
+factor = { unary ~ (multiply_operator ~ unary)* }
+unary = { unary_operator* ~ primary }
+primary = { call | boolean | number | string | qualified_name | "(" ~ expression ~ ")" }
+call = { qualified_name ~ "(" ~ argument_list? ~ ")" }
+argument_list = { expression ~ ("," ~ expression)* ~ ","? }
+
+or_operator = { "||" }
+and_operator = { "&&" }
+equality_operator = { "==" | "!=" }
+comparison_operator = { "<=" | ">=" | "<" | ">" }
+add_operator = { "+" | "-" }
+multiply_operator = { "*" | "/" | "%" }
+unary_operator = { "!" | "-" }
+
+boolean = { (true_keyword | false_keyword) }
+number = @{ ASCII_DIGIT+ ~ ("." ~ ASCII_DIGIT+)? }
+string = @{ "\"" ~ ("\\" ~ ANY | !("\"" | NEWLINE) ~ ANY)* ~ "\"" }
+qualified_name = { identifier ~ ("::" ~ identifier)* }
+identifier = @{ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_")* }
+identifier_continue = _{ ASCII_ALPHANUMERIC | "_" }
+
+module_keyword = _{ "module" ~ !identifier_continue }
+import_keyword = _{ "import" ~ !identifier_continue }
+as_keyword = _{ "as" ~ !identifier_continue }
+pub_keyword = _{ "pub" ~ !identifier_continue }
+fn_keyword = _{ "fn" ~ !identifier_continue }
+let_keyword = _{ "let" ~ !identifier_continue }
+true_keyword = _{ "true" ~ !identifier_continue }
+false_keyword = _{ "false" ~ !identifier_continue }
