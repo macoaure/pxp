@@ -9,6 +9,8 @@ struct PxpParser;
 
 pub use self::Rule as SyntaxRule;
 
-pub fn parse(source: &str) -> Result<pest::iterators::Pairs<'_, SyntaxRule>, pest::error::Error<SyntaxRule>> {
+pub fn parse(
+    source: &str,
+) -> Result<pest::iterators::Pairs<'_, SyntaxRule>, pest::error::Error<SyntaxRule>> {
     PxpParser::parse(SyntaxRule::program, source)
 }
