@@ -13,3 +13,6 @@ path = "cli/main.rs"
 [dependencies]
 pest = "2"
 pest_derive = "2"
+
+[dev-dependencies]
+rsspec = "0.7"
