@@ -45,15 +45,17 @@ GitHub Actions workflows use `.github/workflows/` (plural).
 - `cargo clippy --all-targets -- -D warnings` — lint all Rust targets.
 - `php examples/hello.php` — run the PHP compatibility example with PHP CLI.
 
+Use `rsspec` for Pest-like named specs with nested `describe`, `context`, and `it` blocks. Configure its integration-test target with `harness = false` when adding the first spec file.
+
 The PXP runner and interpreter are not implemented yet; `cargo run` does not execute PHP or PXP source at this stage.
 
 ## Coding Style & Naming Conventions
 
-Use Rust 2021 and `rustfmt`; name modules/files/functions `snake_case` and types/traits `UpperCamelCase`. Keep items private by default. `pxp.pest` is a partial draft; do not duplicate language facts in Rust.
+Use Rust 2021 and `rustfmt`; `.editorconfig` defines indentation for Rust and declarative files. Name modules/files/functions `snake_case` and types/traits `UpperCamelCase`. Keep items private by default. `pxp.pest` is a partial draft; do not duplicate language facts in Rust.
 
 ## Testing Guidelines
 
-Use `cargo test`; no coverage requirement or full language harness exists yet. Put passing and failing fixtures in `tests/language/valid/` and `tests/language/invalid/`; cover compatibility and diagnostics.
+Use `cargo test`; no coverage requirement or full language harness exists yet. Prefer descriptive `rsspec` specs as the harness is introduced. Put passing and failing fixtures in `tests/language/valid/` and `tests/language/invalid/`; cover compatibility and diagnostics.
 
 ## Commit & Pull Request Guidelines
 
