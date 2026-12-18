@@ -27,7 +27,9 @@ Install [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) and the
 Rust `llvm-tools-preview` component before running `make test:coverage` locally.
 It prints a coverage summary and writes machine-readable LCOV plus browsable HTML
 reports under `build/coverage/`. CI uploads these as the `coverage-reports`
-artifact. Coverage will be empty until tests exercise project code.
+artifact. On pushes to `main`, CI generates the README coverage, MSRV, and
+edition SVG badges and publishes them to the `badges` branch. Coverage will
+remain 0% until tests exercise project code.
 
 Dependency policy checks are deferred until the project has dependencies.
 `cargo-deny` can check dependency [advisories, licenses, bans, and sources](https://embarkstudios.github.io/cargo-deny/checks/cfg.html).

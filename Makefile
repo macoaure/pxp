@@ -34,10 +34,11 @@ test\:list: ## List discovered tests in a readable format
 test\:list\:json: ## List discovered tests as JSON for tools
 	cargo nextest list --target-dir build --message-format json
 
-test\:coverage: ## Generate text, LCOV, and HTML coverage reports in build/coverage/
+test\:coverage: ## Generate text, JSON, LCOV, and HTML coverage reports in build/coverage/
 	@mkdir -p build/coverage
 	CARGO_TARGET_DIR=build cargo llvm-cov --all-targets --no-report
 	CARGO_TARGET_DIR=build cargo llvm-cov report --text
+	CARGO_TARGET_DIR=build cargo llvm-cov report --json --summary-only --output-path build/coverage/summary.json
 	CARGO_TARGET_DIR=build cargo llvm-cov report --lcov --output-path build/coverage/lcov.info
 	CARGO_TARGET_DIR=build cargo llvm-cov report --html --output-dir build/coverage
 
