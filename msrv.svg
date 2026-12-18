@@ -1,0 +1,14 @@
+<svg width="76.9" height="20" viewBox="0 0 769 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MSRV: 1.85">
+  <title>MSRV: 1.85</title>
+  <g>
+    <rect fill="#555" width="419" height="200"/>
+    <rect fill="#F73" x="419" width="350" height="200"/>
+  </g>
+  <g aria-hidden="true" fill="#fff" text-anchor="start" font-family="Verdana,DejaVu Sans,sans-serif" font-size="110">
+    <text x="60" y="148" textLength="319" fill="#000" opacity="0.1">MSRV</text>
+    <text x="50" y="138" textLength="319">MSRV</text>
+    <text x="474" y="148" textLength="250" fill="#000" opacity="0.1">1.85</text>
+    <text x="464" y="138" textLength="250">1.85</text>
+  </g>
+  
+</svg>

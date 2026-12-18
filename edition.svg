@@ -1,0 +1,14 @@
+<svg width="85.5" height="20" viewBox="0 0 855 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="edition: 2024">
+  <title>edition: 2024</title>
+  <g>
+    <rect fill="#555" width="475" height="200"/>
+    <rect fill="#F73" x="475" width="380" height="200"/>
+  </g>
+  <g aria-hidden="true" fill="#fff" text-anchor="start" font-family="Verdana,DejaVu Sans,sans-serif" font-size="110">
+    <text x="60" y="148" textLength="375" fill="#000" opacity="0.1">edition</text>
+    <text x="50" y="138" textLength="375">edition</text>
+    <text x="530" y="148" textLength="280" fill="#000" opacity="0.1">2024</text>
+    <text x="520" y="138" textLength="280">2024</text>
+  </g>
+  
+</svg>
