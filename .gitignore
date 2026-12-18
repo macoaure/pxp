@@ -1,0 +1,29 @@
+# Rust / Cargo
+/target/
+/build/*
+!/build/.gitkeep
+**/*.rs.bk
+*.pdb
+rustc-ice-*.txt
+**/mutants.out*/
+
+# MkDocs
+/site/
+
+# Python tooling and caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Operating systems
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editors and temporary files
+.idea/
+.fleet/
+*.swp
+*.swo
+*~
